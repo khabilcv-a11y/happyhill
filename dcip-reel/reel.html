@@ -1,0 +1,136 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Noto+Sans+Malayalam:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--navy9:#0b2140;--navy7:#12335b;--navy5:#1d4d7a;--red:#d3202f;--gold:#f6a81c;--w:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--navy9);font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#fff}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,#17406f 0%,var(--navy9) 60%,#06142a 100%)}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+#b1{width:700px;height:700px;background:var(--red)}
+#b2{width:640px;height:640px;background:var(--gold);opacity:.4}
+#b3{width:800px;height:800px;background:#2a78d6;opacity:.45}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.05) 2px,transparent 2px);background-size:90px 90px}
+#top{position:absolute;top:96px;left:60px;right:60px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:30px;letter-spacing:.14em;z-index:20}
+#top .pill{background:var(--gold);color:var(--navy9);padding:12px 26px;border-radius:40px;letter-spacing:.08em;font-size:28px}
+#prog{position:absolute;left:0;bottom:0;height:10px;background:linear-gradient(90deg,var(--red),var(--gold));z-index:20}
+.scene{position:absolute;inset:0;padding:0 80px;display:flex;flex-direction:column;justify-content:center;opacity:0}
+.el{opacity:0;will-change:transform,opacity}
+.big{font-size:150px;line-height:.98;font-weight:800;letter-spacing:-.03em}
+.mid{font-size:92px;line-height:1.03;font-weight:800;letter-spacing:-.02em}
+.sm{font-size:44px;line-height:1.25;font-weight:500;color:#cfe0f5}
+.g{color:var(--gold)}.r{color:#ff5a67}
+.tag{display:inline-block;font-size:34px;font-weight:800;letter-spacing:.12em;color:var(--navy9);background:var(--gold);padding:12px 28px;border-radius:12px;margin-bottom:34px}
+.hl{display:inline-block;background:var(--red);padding:0 26px 8px;border-radius:18px;transform:rotate(-2deg)}
+.stat{display:flex;align-items:baseline;gap:22px;margin:26px 0;border-left:12px solid var(--gold);padding-left:36px}
+.stat b{font-size:190px;line-height:1;font-weight:800;letter-spacing:-.04em;min-width:0}
+.stat span{font-size:48px;font-weight:700;color:#cfe0f5;line-height:1.15}
+.bar{height:150px;border-radius:28px;display:flex;align-items:center;padding:0 44px;font-weight:800;font-size:56px;margin:22px 0;transform-origin:left center}
+.chip{display:inline-flex;align-items:center;font-size:66px;font-weight:800;background:rgba(255,255,255,.1);border:3px solid rgba(255,255,255,.25);border-radius:70px;padding:16px 46px;margin:14px 14px 14px 0}
+.chip i{font-style:normal;color:var(--gold);margin-right:18px}
+.cta{background:var(--red);border-radius:36px;padding:44px 50px;font-weight:800;font-size:56px;white-space:nowrap;text-align:center;box-shadow:0 20px 80px rgba(211,32,47,.55)}
+.mal{font-family:"Noto Sans Malayalam",sans-serif;font-weight:700}
+.date{background:#fff;color:var(--navy9);border-radius:28px;padding:30px 36px;font-size:44px;font-weight:800;line-height:1.15}
+</style></head>
+<body>
+<div id="stage">
+  <div class="blob" id="b1"></div><div class="blob" id="b2"></div><div class="blob" id="b3"></div>
+  <div class="grid"></div>
+  <div id="top"><span>DCIP · KOZHIKODE</span><span class="pill">34TH BATCH</span></div>
+
+  <!-- S1 hook 0-3.2 -->
+  <div class="scene" data-s="0" data-e="3.2">
+    <div class="el sm" data-t="0.1" style="font-size:62px">What if your internship was…</div>
+    <div class="el big" data-t="0.7" style="margin-top:30px">running a</div>
+    <div class="el big g" data-t="1.2">district?</div>
+  </div>
+  <!-- S2 slogan 3.2-6.4 -->
+  <div class="scene" data-s="3.2" data-e="6.4">
+    <div class="el big" data-t="3.3"><span class="hl">Quit</span></div>
+    <div class="el big" data-t="3.7" style="margin-top:6px"><span class="hl" style="background:#fff;color:var(--navy9);transform:rotate(1.5deg)">complaining.</span></div>
+    <div class="el big g" data-t="4.5" style="margin-top:50px">Start<br>creating.</div>
+  </div>
+  <!-- S3 what 6.4-10.4 -->
+  <div class="scene" data-s="6.4" data-e="10.4">
+    <div class="el tag" data-t="6.5" style="align-self:flex-start">THE DISTRICT COLLECTOR'S INTERNSHIP PROGRAMME</div>
+    <div class="el mid" data-t="6.9">Not observing governance.</div>
+    <div class="el mid g" data-t="7.8" style="margin-top:20px">Practising it.</div>
+    <div class="el sm" data-t="8.8" style="margin-top:50px">Real projects. Real people.<br>Inside the Collectorate.</div>
+  </div>
+  <!-- S4 stats 10.4-14.4 -->
+  <div class="scene" data-s="10.4" data-e="14.4">
+    <div class="el stat" data-t="10.5"><b class="g" data-count="10" data-suffix="">0</b><span>years of<br>compassion</span></div>
+    <div class="el stat" data-t="11.2"><b data-count="30" data-suffix="+">0</b><span>batches<br>of changemakers</span></div>
+    <div class="el stat" data-t="11.9"><b class="r" data-count="20" data-suffix="+">0</b><span>lakh lives<br>impacted</span></div>
+  </div>
+  <!-- S5 week 14.4-18.4 -->
+  <div class="scene" data-s="14.4" data-e="18.4">
+    <div class="el mid" data-t="14.5">Your week.</div>
+    <div class="el bar" data-t="15.1" style="background:var(--navy5);width:100%;margin-top:60px"><span>3–4 days · Collectorate</span></div>
+    <div class="el bar" data-t="15.7" style="background:var(--red);width:62%"><span>1–2 days · Field</span></div>
+    <div class="el sm" data-t="16.6" style="margin-top:40px">Data. Decisions. Villages. Coastlines.<br>Masterclasses &amp; mentors, all the way.</div>
+  </div>
+  <!-- S6 who 18.4-22.2 -->
+  <div class="scene" data-s="18.4" data-e="22.2">
+    <div class="el mid" data-t="18.5" style="margin-bottom:30px">Who can apply?</div>
+    <div><span class="el chip" data-t="19.0"><i>→</i>Age 20–30</span></div>
+    <div><span class="el chip" data-t="19.5"><i>→</i>Any degree</span></div>
+    <div><span class="el chip" data-t="20.0"><i>→</i>Any discipline</span></div>
+    <div><span class="el chip" data-t="20.5"><i>→</i>From anywhere</span></div>
+  </div>
+  <!-- S7 no barriers 22.2-25.2 -->
+  <div class="scene" data-s="22.2" data-e="25.2">
+    <div class="el big" data-t="22.3" style="font-size:136px">No written test.</div>
+    <div class="el big" data-t="22.9" style="font-size:136px;margin-top:10px">No fee.</div>
+    <div class="el big g" data-t="23.6" style="font-size:136px;margin-top:10px">Just your why.</div>
+  </div>
+  <!-- S8 CTA 25.2-30 -->
+  <div class="scene" data-s="25.2" data-e="30.1" style="justify-content:center">
+    <div class="el mal sm" data-t="25.3" style="font-size:56px;color:var(--gold)">കോഴിക്കോട് · KOZHIKODE</div>
+    <div class="el mid" data-t="25.5" style="margin-top:14px;font-size:104px">Applications<br><span class="g">are open.</span></div>
+    <div class="el date" data-t="26.2" style="margin-top:44px">34th Batch · Nov 2026 – Mar 2027<br><span style="color:var(--red)">Last date: 27 Oct, 11:59 PM</span></div>
+    <div class="el cta" data-t="27.0" style="margin-top:44px">Apply: dcip.co.in/join-us</div>
+    <div class="el sm" data-t="27.7" style="margin-top:30px;text-align:center;font-size:38px">@dcipkkd · 4-month unpaid programme</div>
+  </div>
+  <div id="prog"></div>
+</div>
+<script>
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const easeOut=x=>1-Math.pow(1-x,4);
+const back=x=>{const c=1.9;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const scenes=[...document.querySelectorAll('.scene')];
+const els=[...document.querySelectorAll('.el')];
+const DUR=30;
+function render(t){
+  // background motion
+  const b=(id,x,y,r)=>{const e=document.getElementById(id);e.style.transform=`translate(${x}px,${y}px) scale(${1+.1*Math.sin(t*r)})`};
+  b('b1',-200+120*Math.sin(t*.7)+(t>25?200:0),1200+200*Math.cos(t*.5),1.1);
+  b('b2',600+150*Math.cos(t*.6),100+160*Math.sin(t*.8),.9);
+  b('b3',100+160*Math.sin(t*.4),500+250*Math.cos(t*.45),.7);
+  document.querySelector('.grid').style.transform=`translateY(${(t*40)%90}px)`;
+  document.getElementById('prog').style.width=(t/DUR*100)+'%';
+  scenes.forEach(s=>{
+    const a=+s.dataset.s,e=+s.dataset.e;
+    const vis=t>=a&&t<e;
+    s.style.opacity=vis?1:0;
+    if(!vis)return;
+    const out=clamp((t-(e-.3))/.3);
+    const last=e>=DUR;
+    s.style.opacity=last?1:1-out;
+    s.style.transform=last?'none':`translateX(${-80*out*out}px) scale(${1+.04*out})`;
+    s.querySelectorAll('.el').forEach(el=>{
+      const p=clamp((t-(+el.dataset.t))/.55);
+      const q=easeOut(p),bk=back(p);
+      el.style.opacity=clamp(p*2.2);
+      if(el.classList.contains('bar')){el.style.transform=`scaleX(${q})`;}
+      else if(el.classList.contains('chip')){el.style.transform=`translateX(${(1-bk)*-160}px) scale(${.9+.1*bk})`;}
+      else if(el.classList.contains('stat')){el.style.transform=`translateX(${(1-q)*-260}px)`;}
+      else el.style.transform=`translateY(${(1-q)*90}px) scale(${.94+.06*bk})`;
+      const cnt=el.querySelector('[data-count]');
+      if(cnt){const v=Math.round(+cnt.dataset.count*easeOut(clamp((t-(+el.dataset.t))/1.1)));cnt.textContent=v+(p>=1?cnt.dataset.suffix:'');}
+    });
+  });
+}
+window.render=render;
+document.fonts.ready.then(()=>{window.ready=true;render(0)});
+</script></body></html>

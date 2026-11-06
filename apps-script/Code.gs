@@ -590,6 +590,7 @@ function setup() {
   }
   Object.keys(T).forEach(function (k) { ensure(T[k].sheet, T[k].cols); });
   ensure('Logs', LOG_COLS); ensure('Settings', SETTINGS_COLS);
+  folder_('Photos'); folder_('Reports');                                  // creates the private Drive folders and asks for Drive access once
 
   if (readAll_('users').length === 0) {
     var d = function (n) { return Utilities.formatDate(new Date(Date.now() + n * 864e5), 'Asia/Kolkata', 'yyyy-MM-dd'); };
