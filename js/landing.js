@@ -163,4 +163,12 @@
     items.forEach(el => io.observe(el));
   } else items.forEach(el => el.classList.add('in'));
   window.addEventListener('beforeprint', () => items.forEach(el => el.classList.add('in')));
+
+  // Christmas pill: shown until the visitor dismisses it
+  (function () {
+    const p = document.getElementById('xmas-pill'), x = document.getElementById('xmas-x');
+    if (!p) return;
+    try { if (sessionStorage.getItem('hh-xmas-x')) p.remove(); } catch (e) { }
+    if (x) x.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); p.remove(); try { sessionStorage.setItem('hh-xmas-x', '1'); } catch (_) { } });
+  })();
 })();

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Happy Hill | Christmas gift pledges</title>
+<link rel="icon" href="assets/happy-hill-logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--forest:#1f6b33;--brand:#2f8f46;--green-50:#f3faf0;--green-100:#e3f5de;--sun:#f6c945;--red:#c8342b;--ink:#17301f;--muted:#617566;--line:#e3ece0;--amber:#b4530a;--blue:#2b78c2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#f6f8f4;font-size:15px;line-height:1.55}
+h1,h2,h3{font-family:Poppins,Inter,sans-serif;margin:0}
+button,input,select,textarea{font:inherit}
+.top{background:#0f3d2a;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top img{height:38px;background:#fff;border-radius:10px;padding:3px 8px}.top h1{font-size:18px;flex:1}.top a{color:#f6c945;font-size:14px}
+.wrap{max-width:1280px;margin:0 auto;padding:22px 24px 60px}
+.btn{border:1.5px solid var(--forest);background:#fff;color:var(--forest);border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;font-size:14px}
+.btn:hover{background:var(--green-50)}.btn.pri{background:var(--forest);color:#fff}.btn.pri:hover{background:#185a2a}.btn.warn{border-color:var(--red);color:var(--red)}.btn:disabled{opacity:.5;cursor:default}
+.login{max-width:380px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:12px}
+.login input{border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;width:100%}
+.err{background:#fde8e6;color:#8f2119;padding:9px 12px;border-radius:10px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px}.kpi b{display:block;font:700 26px Poppins,sans-serif}.kpi span{color:var(--muted);font-size:13px}
+.items{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin-bottom:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 26px}
+.it small{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.it b{color:var(--ink);font-weight:600}
+.bar{height:7px;background:var(--green-100);border-radius:9px;overflow:hidden;margin:3px 0 6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--sun))}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tools input,.tools select{border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}.tools input{flex:1;min-width:200px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tab{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px}.tab.on{background:var(--forest);color:#fff;border-color:var(--forest)}.tab em{font-style:normal;opacity:.7;margin-left:4px}
+.layout{display:grid;grid-template-columns:1fr 440px;gap:18px;align-items:start}
+.tbl{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:auto}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:#fafcf9;position:sticky;top:0}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--green-50)}tbody tr.sel{background:var(--green-100)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600}
+.s-New{background:#fff6d6;color:#8a6410}.s-Contacted{background:#e6f1fc;color:var(--blue)}.s-Confirmed{background:#efe9fb;color:#7050c8}.s-Paid{background:var(--green-100);color:var(--forest)}.s-Declined{background:#eee;color:#666}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.panel h2{font-size:19px;margin-bottom:2px}.muted{color:var(--muted);font-size:13.5px}
+.sec{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.sec h3{font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.contact{display:flex;gap:8px;flex-wrap:wrap}.contact a{font-size:13.5px;padding:5px 12px;border:1.5px solid var(--line);border-radius:999px;text-decoration:none;color:var(--forest);font-weight:500}
+.lines{list-style:none;padding:0;margin:0}.lines li{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}
+.st{display:flex;gap:6px;flex-wrap:wrap}.st button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13.5px}.st button.on{background:var(--forest);color:#fff;border-color:var(--forest)}
+.rem{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:7px}.rem li{background:#f6f8f4;border-radius:10px;padding:7px 10px;font-size:13.5px}.rem li.sys{background:none;color:var(--muted);font-size:12.5px;padding:0 10px}.rem small{color:var(--muted);display:block;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}
+textarea,.panel input,.panel select{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;background:#fff}
+label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#17301f;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;z-index:9}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.panel{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<div class="top"><img src="assets/happy-hill-logo.png" alt="Happy Hill"><h1>Christmas gift pledges</h1><a href="portal.html">Tracker</a><button class="btn" id="out" hidden>Sign out</button></div>
+<div id="app"></div>
+<div class="toast" id="toast" hidden></div>
+<script src="js/config.js"></script>
+<script>
+(function () {
+  'use strict';
+  const CFG = window.HH_CONFIG || {}, $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const inr = n => '₹' + Math.round(n || 0).toLocaleString('en-IN');
+  const fmt = t => t ? new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  let token = ''; try { token = sessionStorage.getItem('hh-token') || ''; } catch (e) { }
+  let D = null, sel = '', tab = 'All', q = '';
+
+  async function api(action, payload) {
+    const res = await fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token }, payload || {})) });
+    const j = await res.json();
+    if (!j.ok) { if (j.error === 'AUTH') { token = ''; try { sessionStorage.removeItem('hh-token'); } catch (e) { } login(); throw new Error('Please sign in again'); } throw new Error(j.error || 'Request failed'); }
+    return j;
+  }
+  function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3500); }
+
+  function login(msg) {
+    $('#out').hidden = true;
+    $('#app').innerHTML = `<form class="login" id="lf"><h2>Sign in</h2><p class="muted">Use your Happy Hill tracker account (admin or district).</p>${msg ? `<div class="err">${esc(msg)}</div>` : ''}<input name="e" type="email" placeholder="Email" required autocomplete="username"><input name="p" type="password" placeholder="Password" required autocomplete="current-password"><button class="btn pri">Sign in</button></form>`;
+    $('#lf').onsubmit = async ev => {
+      ev.preventDefault();
+      try { const j = await api('login', { email: ev.target.e.value, password: ev.target.p.value }); token = j.token; try { sessionStorage.setItem('hh-token', token); } catch (e) { } load(); }
+      catch (e) { login(e.message); }
+    };
+  }
+  async function load() {
+    if (!token) return login();
+    try { D = await api('giftList'); } catch (e) { return token ? ($('#app').innerHTML = `<div class="wrap"><div class="err">${esc(e.message)}</div></div>`) : 0; }
+    $('#out').hidden = false; draw();
+  }
+  $('#out').onclick = () => { token = ''; try { sessionStorage.removeItem('hh-token'); } catch (e) { } login(); };
+
+  const cur = () => D.pledges.find(p => p.id === sel);
+  function draw() {
+    const P = D.pledges, live = P.filter(p => p.status !== 'Declined');
+    const pledged = live.reduce((s, p) => s + p.total, 0), paid = P.filter(p => p.status === 'Paid').reduce((s, p) => s + (p.paidAmount || p.total), 0);
+    const todo = P.filter(p => p.status === 'New').length, goal = D.items.reduce((s, i) => s + i.price * i.need, 0);
+    const counts = { All: P.length }; D.statuses.forEach(s => counts[s] = P.filter(p => p.status === s).length);
+    const rows = P.filter(p => (tab === 'All' || p.status === tab) && (!q || (p.name + p.phone + p.email + p.ref + p.city).toLowerCase().includes(q)));
+    $('#app').innerHTML = `<div class="wrap">
+      <div class="kpis"><div class="kpi"><b>${P.length}</b><span>Pledges</span></div><div class="kpi"><b>${todo}</b><span>New, to be called</span></div><div class="kpi"><b>${inr(pledged)}</b><span>Pledged of ${inr(goal)}</span></div><div class="kpi"><b>${inr(paid)}</b><span>Received</span></div></div>
+      <div class="items">${D.items.map(i => { const r = D.raised[i.id] || 0, g = i.price * i.need; return `<div class="it"><small><b>${esc(i.name)}</b><span>${inr(r)} / ${inr(g)}</span></small><div class="bar"><i style="width:${Math.min(100, r / g * 100)}%"></i></div></div>`; }).join('')}</div>
+      <div class="tools"><input id="q" type="search" placeholder="Search name, phone, email, reference" value="${esc(q)}"><button class="btn" id="csv">Export CSV</button><button class="btn" id="reload">Refresh</button></div>
+      <div class="tabs">${['All'].concat(D.statuses).map(s => `<button class="tab ${tab === s ? 'on' : ''}" data-tab="${s}">${s}<em>${counts[s]}</em></button>`).join('')}</div>
+      <div class="layout"><div class="tbl"><table><thead><tr><th>Ref</th><th>Contributor</th><th>Gifts</th><th>Amount</th><th>Status</th></tr></thead><tbody>${rows.map(p => `<tr data-id="${p.id}" class="${p.id === sel ? 'sel' : ''}"><td>${esc(p.ref)}<div class="muted">${fmt(p.createdAt)}</div></td><td><b>${esc(p.name)}</b><div class="muted">${esc(p.phone)}</div></td><td class="muted">${p.lines.length} ${p.lines.length === 1 ? 'item' : 'items'}</td><td>${inr(p.total)}</td><td><span class="pill s-${p.status}">${p.status}</span>${p.thanked ? '<div class="muted">Thanked ✓</div>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted" style="padding:30px;text-align:center">No pledges yet.</td></tr>'}</tbody></table></div>
+      <aside class="panel" id="panel">${cur() ? detail(cur()) : '<p class="muted">Select a pledge to see the contributor, call notes and payment.</p>'}</aside></div></div>`;
+    $('#q').oninput = e => { q = e.target.value.toLowerCase(); const pos = e.target.selectionStart; draw(); $('#q').focus(); $('#q').setSelectionRange(pos, pos); };
+    $('#reload').onclick = load; $('#csv').onclick = csv;
+    document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); });
+    document.querySelectorAll('tbody tr[data-id]').forEach(r => r.onclick = () => { sel = r.dataset.id; draw(); });
+    bindDetail();
+  }
+  function detail(p) {
+    const itName = id => (D.items.find(i => i.id === id) || {}).name || id, ed = D.canEdit, ph = p.phone;
+    return `<h2>${esc(p.name)}</h2><div class="muted">${esc(p.ref)} · ${fmt(p.createdAt)}${p.city ? ' · ' + esc(p.city) : ''}</div>
+    <div class="sec"><div class="contact"><a href="tel:${esc(ph)}">Call ${esc(ph)}</a><a target="_blank" rel="noopener" href="https://wa.me/91${esc(ph)}">WhatsApp</a><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>${p.showName ? '' : '<p class="muted" style="margin:8px 0 0">Asked not to be shown on the Wall of Hearts.</p>'}</div>
+    <div class="sec"><h3>Gifts</h3><ul class="lines">${p.lines.map(l => `<li><span>${l.qty ? (l.qty > 1 ? l.qty + ' × ' : '') + esc(itName(l.id)) : 'Share of ' + esc(itName(l.id))}</span><b>${inr(l.amount)}</b></li>`).join('')}<li><b>Total</b><b>${inr(p.total)}</b></li></ul>${p.message ? `<p class="muted">Note for the children: “${esc(p.message)}”</p>` : ''}</div>
+    <div class="sec"><h3>Status</h3><div class="st">${D.statuses.map(s => `<button data-st="${s}" class="${p.status === s ? 'on' : ''}" ${ed && s !== 'Paid' ? '' : 'disabled'}>${s}</button>`).join('')}</div>${ed ? '<p class="muted" style="margin:8px 0 0">Declined releases the items for others. Use the payment box below to mark Paid.</p>' : '<p class="muted">View only.</p>'}</div>
+    <div class="sec"><h3>Call notes</h3><ul class="rem">${p.remarks.map(r => `<li class="${r.sys ? 'sys' : ''}">${esc(r.text)}<small>${esc(r.by)} · ${fmt(r.at)}</small></li>`).join('') || '<li class="sys">No notes yet.</li>'}</ul>
+      ${ed ? '<textarea id="rm" rows="2" placeholder="Add a note about the conversation"></textarea><button class="btn" id="addrm" style="margin-top:6px">Add note</button>' : ''}</div>
+    ${ed ? `<div class="sec"><h3>Payment received</h3><div class="row"><div><label>Amount (₹)</label><input id="pa" type="number" value="${p.paidAmount || p.total}"></div><div><label>Date</label><input id="po" type="date" value="${esc(p.paidOn || new Date().toISOString().slice(0, 10))}"></div></div>
+      <div style="margin:8px 0"><label>Transaction reference</label><input id="pr" value="${esc(p.paidRef)}" placeholder="UPI / bank reference"></div>
+      ${p.status === 'Paid' ? `<button class="btn" id="resend">${p.thanked ? 'Send thank-you email again' : 'Send thank-you email'}</button> <button class="btn" id="savepay">Save payment details</button>` : '<button class="btn pri" id="markpaid">Mark as paid and email thanks</button>'}
+      <p class="muted" style="margin:8px 0 0">${p.thanked ? 'Thank-you sent ' + fmt(p.thankedAt) + '.' : 'A designed thank-you email goes to ' + esc(p.email) + '.'}</p></div>` : ''}`;
+  }
+  function bindDetail() {
+    const p = cur(); if (!p || !D.canEdit) return;
+    const upd = async (patch, ok) => { try { const j = await api('giftUpdate', { id: p.id, patch }); Object.assign(p, j.pledge); draw(); toast(j.mail && j.mail.sent ? 'Saved. Thank-you email sent.' : (j.mail && j.mail.error ? 'Saved, but the email failed: ' + j.mail.error : ok || 'Saved')); } catch (e) { toast(e.message); } };
+    document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => upd({ status: b.dataset.st }));
+    const add = $('#addrm'); if (add) add.onclick = () => { const v = $('#rm').value.trim(); if (v) upd({ remark: v }, 'Note added'); };
+    const pay = () => ({ paidAmount: $('#pa').value, paidOn: $('#po').value, paidRef: $('#pr').value });
+    const mp = $('#markpaid'); if (mp) mp.onclick = () => { if (confirm('Mark ' + p.ref + ' as paid and email a thank-you to ' + p.email + '?')) upd(Object.assign(pay(), { status: 'Paid' })); };
+    const sp = $('#savepay'); if (sp) sp.onclick = () => upd(pay(), 'Payment details saved');
+    const rs = $('#resend'); if (rs) rs.onclick = async () => { try { const j = await api('giftThank', { id: p.id }); Object.assign(p, j.pledge); draw(); toast(j.mail.sent ? 'Thank-you email sent' : 'Email failed: ' + j.mail.error); } catch (e) { toast(e.message); } };
+  }
+  function csv() {
+    const nm = id => (D.items.find(i => i.id === id) || {}).name || id;
+    const rows = [['Ref', 'Date', 'Name', 'Phone', 'Email', 'City', 'Gifts', 'Total', 'Status', 'Paid amount', 'Paid on', 'Paid ref', 'Thanked', 'Notes']].concat(D.pledges.map(p => [p.ref, p.createdAt, p.name, p.phone, p.email, p.city, p.lines.map(l => (l.qty ? l.qty + 'x ' : 'share of ') + nm(l.id) + ' ' + l.amount).join('; '), p.total, p.status, p.paidAmount, p.paidOn, p.paidRef, p.thanked ? 'yes' : '', p.remarks.filter(r => !r.sys).map(r => r.text).join(' | ')]));
+    const t = rows.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + t], { type: 'text/csv' })); a.download = 'happy-hill-gift-pledges.csv'; a.click();
+  }
+  load();
+})();
+</script>
+</body>
+</html>

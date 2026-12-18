@@ -345,3 +345,24 @@ html.js .mo.reveal.in:nth-child(even){transform:translateY(22px)}
 .hero{padding-bottom:0}
 .hero-in{padding-bottom:64px}
 @media(max-width:640px){.hero-copy .stats{grid-template-columns:1fr 1fr;gap:10px}.hero-copy .stat{flex-direction:column;align-items:flex-start;gap:8px;padding:14px}.hero-copy .stat b{font-size:36px}}
+
+/* Christmas gifts: nav link, banner and floating pill */
+#menu a.xmas-link{background:#c8342b;color:#fff;font-weight:600}#menu a.xmas-link:hover{background:#a82a22;color:#fff}
+.xmas{background:linear-gradient(120deg,#0f3d2a,#1c5a3a 60%,#0f3d2a);color:#fff;position:relative;overflow:hidden;padding:34px 0}
+.xmas::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 15% 20%,rgba(255,255,255,.18) 0 2px,transparent 3px) 0 0/90px 90px,radial-gradient(circle at 70% 60%,rgba(246,201,69,.3) 0 2px,transparent 3px) 0 0/130px 130px;animation:xsnow 14s linear infinite}
+@keyframes xsnow{to{background-position:0 90px,0 130px}}
+.xmas-in{position:relative;display:flex;align-items:center;gap:30px;flex-wrap:wrap}
+.xmas-art{display:flex;gap:6px;font-size:34px}.xmas-art i{font-style:normal;animation:xbob 3.6s ease-in-out infinite;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}
+.xmas-art i:nth-child(2){animation-delay:-.7s}.xmas-art i:nth-child(3){animation-delay:-1.4s}.xmas-art i:nth-child(4){animation-delay:-2.1s}.xmas-art i:nth-child(5){animation-delay:-2.8s}
+@keyframes xbob{50%{transform:translateY(-9px) rotate(6deg)}}
+.xmas-copy{flex:1;min-width:260px}.xmas-k{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--sun);font-weight:600;margin:0 0 4px}
+.xmas h2{font-size:clamp(22px,3vw,30px);margin-bottom:6px}.xmas-copy p:last-child{margin:0;opacity:.92;max-width:640px}
+.xmas-pill{position:fixed;z-index:60;right:20px;bottom:20px;display:flex;align-items:center;gap:12px;background:#c8342b;color:#fff;text-decoration:none;border-radius:999px;padding:10px 12px 10px 14px;box-shadow:0 16px 36px rgba(200,52,43,.42);animation:xpill 3s ease-in-out infinite;transition:transform .2s}
+.xmas-pill:hover{transform:translateY(-3px) scale(1.03);animation-play-state:paused}
+.xp-ic{font-size:28px;animation:xwig 2.4s ease-in-out infinite}.xp-tx{display:flex;flex-direction:column;line-height:1.25}.xp-tx b{font-size:15px}.xp-tx small{font-size:12px;opacity:.9}
+.xp-x{border:0;background:rgba(255,255,255,.22);color:#fff;width:26px;height:26px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer;margin-left:4px}
+@keyframes xpill{0%,100%{box-shadow:0 16px 36px rgba(200,52,43,.42),0 0 0 0 rgba(200,52,43,.5)}50%{box-shadow:0 16px 36px rgba(200,52,43,.42),0 0 0 12px rgba(200,52,43,0)}}
+@keyframes xwig{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-14deg)}80%{transform:rotate(12deg)}90%{transform:rotate(-8deg)}}
+@media(max-width:700px){.xmas-pill{right:12px;bottom:12px}.xp-tx small{display:none}.xmas-art{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.xmas::before,.xmas-art i,.xmas-pill,.xp-ic{animation:none}}
+#menu a{white-space:nowrap}

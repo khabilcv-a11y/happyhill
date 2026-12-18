@@ -54,3 +54,12 @@ The public home page is `index.html`; the tracker sign-in is `portal.html`. All 
 - **Photos:** put images in `assets/gallery/` and set `image: 'assets/gallery/name.jpg'` on an activity or event. Use only photographs taken with consent, and never show residents' names or identifiable faces.
 - **Reports:** set `file: 'assets/reports/name.pdf'` (or a link) and the card turns into a Download button.
 - **Events and activities:** use `date: '2026-12-04'` for real entries.
+
+## Christmas gifts (gifts.html, gifts-admin.html)
+
+1. Paste the updated `apps-script/Code.gs`, run `setup` once (it adds the `GiftPledges` tab), then Deploy > Manage deployments > Edit > New version.
+2. Run `giftEmailTest` once and approve the email permission. It sends a sample thank-you to the script owner's own address.
+3. Contributors use `gifts.html`. The team signs in at `gifts-admin.html` with a tracker admin or district account (district is view only).
+4. Prices and quantities live in two places that must match: `GIFT_ITEMS` in `Code.gs` and `items` in `js/gifts-data.js`.
+5. Amazon items: fill `amazon.items` (name, price, img, url) in `js/gifts-data.js`. The section appears once there is at least one.
+6. The thank-you email is sent from the account that owns the script (about 100 emails a day on a free Google account).
