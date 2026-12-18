@@ -63,6 +63,8 @@ function route_(req) {
   if (a === 'giftList') return giftList_(user);
   if (a === 'giftUpdate') return withLock_(function () { return giftUpdate_(user, req); });
   if (a === 'giftThank') return withLock_(function () { return giftThank_(user, req); });
+  if (a === 'giftSendPay') return withLock_(function () { return giftSendPay_(user, req); });
+  if (a === 'giftPaySave') return withLock_(function () { return giftPaySave_(user, req); });
   if (a === 'bootstrap') return { ok: true, user: publicUser_(user), data: bootstrap_(user) };
   if (a === 'logout') { addLog_(user, 'Signed out', ''); return { ok: true }; }
   if (a === 'changePassword') return changePassword_(user, req);
@@ -627,9 +629,13 @@ function setup() {
 
 
 /* ------------------------------------------------------------------ */
-/* Christmas gifts: public wish list, pledges, follow-up, thank-you     */
+/* Christmas gifts: public wish list, pledges, follow-up, e-mails       */
+/* Money never passes through the team: donors pay the supplying shop   */
+/* directly, using the shop details the admin e-mails them.             */
 /* ------------------------------------------------------------------ */
-/* Keep in step with js/gifts-data.js. "share" items can also be part-funded. */
+/* Keep in step with js/gifts-data.js. "share" items can also be part-funded.
+   need = what the homes really need. Pledges are accepted up to need x GIFT_BUFFER (some pledges never complete); extras go to other homes. */
+var GIFT_BUFFER = 1.5;
 var GIFT_ITEMS = [
   { id: 'boots', name: 'Sports boots', price: 750, need: 1 },
   { id: 'football', name: 'Football', price: 340, need: 2 },
@@ -640,12 +646,13 @@ var GIFT_ITEMS = [
   { id: 'bicycle-big', name: 'Bicycle, big', price: 6000, need: 2, share: true },
   { id: 'water-filter', name: 'Water filter', price: 7600, need: 1, share: true }
 ];
-var GIFT_STATUS = ['New', 'Contacted', 'Confirmed', 'Paid', 'Declined'];   // Declined releases the items again
+var GIFT_STATUS = ['New', 'Contacted', 'Awaiting payment', 'Paid', 'Declined'];   // Declined releases the items again
 var GIFT_MAIL_FROM = 'Happy Hill · DCIP Kozhikode';
 var GIFT_REPLY_TO = 'dcipclt@gmail.com';
 var GIFT_SITE = 'https://happyhill.pages.dev';
 
 function giftItem_(id) { return GIFT_ITEMS.filter(function (i) { return i.id === id; })[0]; }
+function giftCap_(it) { return Math.ceil(it.need * GIFT_BUFFER - 1e-9); }
 function giftRaised_(pledges) {
   var r = {};
   pledges.forEach(function (p) {
@@ -662,7 +669,7 @@ function giftStats_() {
     var l = p.lines[0], it = l && giftItem_(l.id);
     return { n: n, t: !it ? 'a gift' : (p.lines.length > 1 ? it.name.toLowerCase() + ' and more' : (l.qty ? it.name.toLowerCase() : 'a share of ' + it.name.toLowerCase())) };
   });
-  return { ok: true, donors: live.length, wall: wall, items: GIFT_ITEMS.map(function (i) { return { id: i.id, price: i.price, need: i.need, raised: raised[i.id] || 0 }; }) };
+  return { ok: true, donors: live.length, wall: wall, items: GIFT_ITEMS.map(function (i) { return { id: i.id, price: i.price, need: i.need, cap: giftCap_(i), raised: raised[i.id] || 0 }; }) };
 }
 
 function giftPledge_(req) {
@@ -680,27 +687,48 @@ function giftPledge_(req) {
   lines.forEach(function (l) {
     var it = giftItem_(l.id); if (!it) throw new Error('Unknown gift');
     if (seen[it.id]) throw new Error('Each gift can appear once'); seen[it.id] = true;
-    var left = it.price * it.need - (raised[it.id] || 0), qty = Math.floor(Number(l.qty) || 0), amt = Math.round(Number(l.amount) || 0);
+    var left = it.price * giftCap_(it) - (raised[it.id] || 0), qty = Math.floor(Number(l.qty) || 0), amt = Math.round(Number(l.amount) || 0);
     if (qty > 0) { amt = qty * it.price; } else {
       qty = 0; if (!it.share) throw new Error(it.name + ' can only be gifted whole');
-      if (amt < 100) throw new Error('The smallest share is ₹100');
+      if (amt < Math.min(100, left)) throw new Error('The smallest share is ₹100');
     }
-    if (amt > left) throw new Error('Someone just gifted part of ' + it.name + '. Only ₹' + Math.max(0, left) + ' is still needed. Please update your basket.');
+    if (amt > left) throw new Error('Someone just pledged part of ' + it.name + '. Only ₹' + Math.max(0, left) + ' is still open. Please update your basket.');
     out.push({ id: it.id, qty: qty, amount: amt }); total += amt;
   });
   var id = nextId_('pledges'), seq = parseInt(id.slice(2), 10), ref = 'HH-XM-' + ('0000' + seq).slice(-4), now = new Date().toISOString();
   var p = { id: id, ref: ref, createdAt: now, name: name, phone: phone, email: email, city: String(req.city || '').slice(0, 60), message: String(req.message || '').slice(0, 300),
     showName: !!req.showName, lines: out, total: total, status: 'New', remarks: [], paidAmount: 0, paidOn: '', paidRef: '', thanked: false, thankedAt: '', updatedBy: '', updatedAt: now };
+  var m = giftMail_(p, giftAckEmail_(p));                                            // "your pledge is placed" e-mail; a mail failure never loses the pledge
+  p.remarks.push({ at: now, by: 'System', text: m.sent ? 'Acknowledgement email sent to ' + p.email : 'Acknowledgement email NOT sent: ' + m.error, sys: true });
   writeRow_('pledges', sheet_('pledges').getLastRow() + 1, p);
   cache.put(ck, String(n + 1), 3600);
   addLog_(null, 'Gift pledge', ref + ' ' + name + ' Rs.' + total);
   return { ok: true, ref: ref, total: total };
 }
 
+/* ---- shops (where donors pay) ---- */
+function giftPay_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('HH_GIFT_PAY'), d = { shops: [], map: {} };
+  try { if (raw) d = JSON.parse(raw); } catch (e) { }
+  d.shops = d.shops || []; d.map = d.map || {};
+  return d;
+}
+function giftPaySave_(user, req) {
+  if (!isAdminRole_(user.role)) throw new Error('Only admins can change payment details');
+  var shops = (req.shops || []).slice(0, 12).map(function (s, i) {
+    return { id: String(s.id || 'S' + (i + 1)).slice(0, 20), name: String(s.name || '').slice(0, 80), holder: String(s.holder || '').slice(0, 80), bank: String(s.bank || '').slice(0, 80), account: String(s.account || '').slice(0, 30), ifsc: String(s.ifsc || '').toUpperCase().slice(0, 15), upi: String(s.upi || '').slice(0, 60), phone: String(s.phone || '').slice(0, 20), note: String(s.note || '').slice(0, 300) };
+  }).filter(function (s) { return s.name; });
+  var ids = {}; shops.forEach(function (s) { ids[s.id] = true; });
+  var map = {}; GIFT_ITEMS.forEach(function (i) { var v = (req.map || {})[i.id]; if (v && ids[v]) map[i.id] = v; });
+  PropertiesService.getScriptProperties().setProperty('HH_GIFT_PAY', JSON.stringify({ shops: shops, map: map }));
+  addLog_(user, 'Edited gift payment details', shops.length + ' shops');
+  return { ok: true, pay: giftPay_() };
+}
+
 function giftList_(user) {
   if (STAFF.indexOf(user.role) < 0) throw new Error('Not allowed');
   var ps = readAll_('pledges').reverse();
-  return { ok: true, canEdit: isAdminRole_(user.role), pledges: ps, items: GIFT_ITEMS, raised: giftRaised_(ps), statuses: GIFT_STATUS };
+  return { ok: true, canEdit: isAdminRole_(user.role), pledges: ps, items: GIFT_ITEMS.map(function (i) { return { id: i.id, name: i.name, price: i.price, need: i.need, cap: giftCap_(i) }; }), raised: giftRaised_(ps), statuses: GIFT_STATUS, pay: isAdminRole_(user.role) ? giftPay_() : null };
 }
 
 function giftUpdate_(user, req) {
@@ -723,7 +751,7 @@ function giftUpdate_(user, req) {
   p.updatedBy = user.name; p.updatedAt = new Date().toISOString();
   var mail = { sent: false };
   if (p.status === 'Paid' && !p.thanked && c.sendThanks !== false) {            // moving to Paid sends the thank-you once
-    mail = giftSendThanks_(p);
+    mail = giftMail_(p, giftThanksEmail_(p));
     if (mail.sent) { p.thanked = true; p.thankedAt = new Date().toISOString(); p.remarks.push({ at: p.thankedAt, by: 'System', text: 'Thank-you email sent to ' + p.email, sys: true }); }
     else p.remarks.push({ at: new Date().toISOString(), by: 'System', text: 'Thank-you email NOT sent: ' + mail.error, sys: true });
   }
@@ -736,7 +764,7 @@ function giftThank_(user, req) {                                                
   if (!isAdminRole_(user.role)) throw new Error('Only admins can send emails');
   var row = findRow_('pledges', req.id), t = T.pledges, p = rowObj_(t, sheet_('pledges').getRange(row, 1, 1, t.cols.length).getValues()[0]);
   if (p.status !== 'Paid') throw new Error('Mark the pledge as Paid first');
-  var mail = giftSendThanks_(p), now = new Date().toISOString();
+  var mail = giftMail_(p, giftThanksEmail_(p)), now = new Date().toISOString();
   if (mail.sent) { p.thanked = true; p.thankedAt = now; }
   p.remarks.push({ at: now, by: user.name, text: mail.sent ? 'Thank-you email sent again to ' + p.email : 'Thank-you email NOT sent: ' + mail.error, sys: true });
   p.updatedBy = user.name; p.updatedAt = now;
@@ -745,56 +773,118 @@ function giftThank_(user, req) {                                                
   return { ok: true, pledge: p, mail: mail };
 }
 
-function giftSendThanks_(p) {
+/* E-mails the shop account details to the donor, one block per shop with the amount due to that shop. */
+function giftSendPay_(user, req) {
+  if (!isAdminRole_(user.role)) throw new Error('Only admins can send payment details');
+  var row = findRow_('pledges', req.id), t = T.pledges, p = rowObj_(t, sheet_('pledges').getRange(row, 1, 1, t.cols.length).getValues()[0]);
+  if (p.status === 'Paid' || p.status === 'Declined') throw new Error('This pledge is already ' + p.status.toLowerCase());
+  var tpl = giftPayEmail_(p);                                                    // throws a clear message if a gift has no shop yet
+  var mail = giftMail_(p, tpl), now = new Date().toISOString();
+  if (mail.sent && p.status !== 'Awaiting payment') p.remarks.push({ at: now, by: user.name, text: 'Status: ' + p.status + ' → Awaiting payment', sys: true });
+  if (mail.sent) p.status = 'Awaiting payment';
+  p.remarks.push({ at: now, by: user.name, text: mail.sent ? 'Shop payment details emailed to ' + p.email : 'Payment details email NOT sent: ' + mail.error, sys: true });
+  p.updatedBy = user.name; p.updatedAt = now;
+  writeRow_('pledges', row, p);
+  addLog_(user, 'Sent payment details', p.ref + ' ' + (mail.sent ? 'sent' : 'failed'));
+  return { ok: true, pledge: p, mail: mail };
+}
+
+function giftMail_(p, tpl) {
   try {
     if (!p.email) return { sent: false, error: 'no email address' };
-    var tpl = giftThanksEmail_(p);
     MailApp.sendEmail({ to: p.email, subject: tpl.subject, htmlBody: tpl.html, body: tpl.text, name: GIFT_MAIL_FROM, replyTo: GIFT_REPLY_TO });
     return { sent: true };
   } catch (e) { return { sent: false, error: String(e && e.message ? e.message : e) }; }
 }
 
+/* ---- e-mail design: one branded shell for every message ---- */
 function hesc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function inr_(n) { return '₹' + String(Math.round(Number(n) || 0)).replace(/(\d)(?=(\d\d)+\d$)/g, '$1,'); }
-
-function giftThanksEmail_(p) {
-  var first = String(p.name).trim().split(/\s+/)[0], amt = p.paidAmount || p.total;
-  var rows = p.lines.map(function (l) {
-    var it = giftItem_(l.id), nm = it ? it.name : l.id, label = l.qty ? (l.qty > 1 ? l.qty + ' × ' : '') + nm : 'A share of ' + nm;
-    return '<tr><td style="padding:10px 0;border-bottom:1px solid #eee3d3;font-size:15px;color:#33493a">' + hesc_(label) + '</td><td align="right" style="padding:10px 0;border-bottom:1px solid #eee3d3;font-size:15px;font-weight:600;color:#17301f">' + inr_(l.amount) + '</td></tr>';
-  }).join('');
-  var html = '<!doctype html><html><body style="margin:0;padding:0;background:#f3efe6">' +
-    '<div style="display:none;max-height:0;overflow:hidden">Thank you, ' + hesc_(first) + '. Your gift will reach the children of Happy Hill this Christmas.</div>' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3efe6"><tr><td align="center" style="padding:24px 12px">' +
-    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#fffaf2;border-radius:24px;overflow:hidden;font-family:Segoe UI,Arial,sans-serif">' +
-    '<tr><td align="center" style="background:#0f3d2a;padding:34px 24px 30px;color:#fff">' +
-      '<div style="font-size:15px;letter-spacing:6px;color:#f6c945">● ● ● ● ● ● ●</div>' +
-      '<img src="' + GIFT_SITE + '/assets/happy-hill-logo.png" alt="Happy Hill" height="56" style="display:block;margin:18px auto 14px;background:#fff;border-radius:14px;padding:6px 10px">' +
-      '<div style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#f6c945;font-weight:600">Happy Hill Christmas 2026</div>' +
-      '<div style="font-size:32px;line-height:1.2;font-weight:700;margin-top:10px;font-family:Georgia,serif">Thank you, ' + hesc_(first) + '.</div></td></tr>' +
-    '<tr><td style="padding:30px 32px 8px;color:#33493a;font-size:16px;line-height:1.7">' +
-      '<p style="margin:0 0 14px">Dear ' + hesc_(first) + ',</p>' +
-      '<p style="margin:0 0 14px">We have received your contribution of <b style="color:#0f3d2a">' + inr_(amt) + '</b>. Because you stood up, a child in one of our welfare homes who has no one of their own to wish for them will open a gift this Christmas, and know that someone cared.</p>' +
-      '<p style="margin:0 0 18px">Your gift will be bought and handed over to the children by the Happy Hill team before Christmas.</p></td></tr>' +
-    '<tr><td style="padding:0 32px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff;border:1px solid #eee3d3;border-radius:18px"><tr><td style="padding:16px 20px">' +
-      '<div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#7d8f82;font-weight:600">Your gift · Ref ' + hesc_(p.ref) + '</div>' +
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px">' + rows +
-      '<tr><td style="padding:12px 0 2px;font-size:16px;font-weight:700;color:#17301f">Received</td><td align="right" style="padding:12px 0 2px;font-size:20px;font-weight:700;color:#0f3d2a">' + inr_(amt) + '</td></tr></table>' +
-      (p.paidOn ? '<div style="font-size:12.5px;color:#7d8f82;margin-top:6px">Received on ' + hesc_(fmtDate_(p.paidOn)) + (p.paidRef ? ' · ' + hesc_(p.paidRef) : '') + '</div>' : '') +
-    '</td></tr></table></td></tr>' +
-    (p.message ? '<tr><td style="padding:18px 32px 0"><div style="background:#fff6d6;border-radius:16px;padding:14px 18px;color:#5c4509;font-size:14.5px"><b>Your note to the children</b><br>“' + hesc_(p.message) + '”<br><span style="font-size:13px">We will pass it on.</span></div></td></tr>' : '') +
-    '<tr><td align="center" style="padding:26px 32px 8px"><a href="' + GIFT_SITE + '/gifts.html" style="display:inline-block;background:#c8342b;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:13px 28px;border-radius:999px">Share the wish list with a friend</a></td></tr>' +
-    '<tr><td style="padding:22px 32px 30px;color:#33493a;font-size:15px;line-height:1.7"><p style="margin:0">With gratitude,<br><b style="color:#0f3d2a">The Happy Hill team</b><br><span style="color:#7d8f82;font-size:13.5px">DCIP Kozhikode · Nammude Kozhikode Initiative, District Administration</span></p></td></tr>' +
-    '<tr><td style="background:#10281a;padding:18px 24px;text-align:center;color:#98b19e;font-size:12.5px;line-height:1.6">Nammude Kozhikode Mission Room, Room No. 4035, Civil Station, Kozhikode, Kerala 673020<br>Write to us at <a href="mailto:' + GIFT_REPLY_TO + '" style="color:#f6c945">' + GIFT_REPLY_TO + '</a>. Children’s names and photographs are never shared.</td></tr>' +
+function giftLabel_(l) { var it = giftItem_(l.id), nm = it ? it.name : l.id; return l.qty ? (l.qty > 1 ? l.qty + ' × ' : '') + nm : 'A share of ' + nm; }
+function giftLinesHtml_(lines, totalLabel, total) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + lines.map(function (l) {
+    return '<tr><td style="padding:9px 0;border-bottom:1px solid #e8eee6;font-size:15px;color:#33493a">' + hesc_(giftLabel_(l)) + '</td><td align="right" style="padding:9px 0;border-bottom:1px solid #e8eee6;font-size:15px;font-weight:600;color:#17301f">' + inr_(l.amount) + '</td></tr>';
+  }).join('') + '<tr><td style="padding:12px 0 0;font-size:16px;font-weight:700;color:#17301f">' + hesc_(totalLabel) + '</td><td align="right" style="padding:12px 0 0;font-size:20px;font-weight:700;color:#1f6b33">' + inr_(total) + '</td></tr></table>';
+}
+function giftShell_(preheader, kicker, title, body) {
+  return '<!doctype html><html><body style="margin:0;padding:0;background:#eef2ec">' +
+    '<div style="display:none;max-height:0;overflow:hidden;color:#eef2ec">' + hesc_(preheader) + '</div>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2ec"><tr><td align="center" style="padding:24px 12px">' +
+    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:Segoe UI,Arial,sans-serif;border:1px solid #dfe8dc">' +
+    '<tr><td style="background:#143d20;padding:22px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><img src="' + GIFT_SITE + '/assets/happy-hill-logo.png" alt="Happy Hill" height="46" style="display:block;background:#ffffff;border-radius:10px;padding:5px 9px"></td>' +
+      '<td align="right" style="color:#f6c945;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:600">Christmas 2026</td></tr></table></td></tr>' +
+    '<tr><td style="height:4px;background:#f6c945;font-size:0;line-height:0">&nbsp;</td></tr>' +
+    '<tr><td style="padding:30px 32px 6px"><div style="font-size:12.5px;letter-spacing:1.6px;text-transform:uppercase;color:#2f8f46;font-weight:700">' + hesc_(kicker) + '</div>' +
+      '<div style="font-size:28px;line-height:1.25;font-weight:700;color:#143d20;margin-top:8px;font-family:Georgia,serif">' + title + '</div></td></tr>' +
+    '<tr><td style="padding:12px 32px 26px;color:#33493a;font-size:15.5px;line-height:1.7">' + body + '</td></tr>' +
+    '<tr><td style="padding:0 32px 26px;color:#33493a;font-size:15px;line-height:1.7">With gratitude,<br><b style="color:#143d20">The Happy Hill team</b><br><span style="color:#7d8f82;font-size:13.5px">DCIP Kozhikode · Nammude Kozhikode Initiative, District Administration</span></td></tr>' +
+    '<tr><td style="background:#10281a;padding:18px 26px;text-align:center;color:#98b19e;font-size:12.5px;line-height:1.65">Nammude Kozhikode Mission Room, Room No. 4035, Civil Station, Kozhikode, Kerala 673020<br>Questions? Write to <a href="mailto:' + GIFT_REPLY_TO + '" style="color:#f6c945">' + GIFT_REPLY_TO + '</a><br>Happy Hill never asks you to send money to a person or to the team. You pay the supplying shop directly, using the details we email.</td></tr>' +
     '</table></td></tr></table></body></html>';
-  var text = 'Dear ' + first + ',\n\nThank you. We have received your contribution of ' + inr_(amt) + ' (ref ' + p.ref + ') for the children of Happy Hill this Christmas. Your gift will be bought and handed over by our team before Christmas.\n\nWith gratitude,\nThe Happy Hill team\nDCIP Kozhikode';
-  return { subject: 'Thank you, ' + first + '. Your Christmas gift for the children of Happy Hill', html: html, text: text };
+}
+function giftBox_(inner) { return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7faf5;border:1px solid #dfe8dc;border-radius:14px;margin:14px 0"><tr><td style="padding:14px 18px">' + inner + '</td></tr></table>'; }
+function giftFirst_(p) { return String(p.name).trim().split(/\s+/)[0]; }
+
+/* 1. Sent at once when a pledge is placed */
+function giftAckEmail_(p) {
+  var f = giftFirst_(p);
+  var body = '<p style="margin:0 0 14px">Dear ' + hesc_(f) + ',</p>' +
+    '<p style="margin:0 0 14px">Thank you. Your pledge has been placed, and every gift on it is now reserved for the children in our welfare homes. Whatever you give, it matters to a child who has no one of their own to wish for them.</p>' +
+    giftBox_('<div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#7d8f82;font-weight:700;margin-bottom:6px">Your pledge · Ref ' + hesc_(p.ref) + '</div>' + giftLinesHtml_(p.lines, 'Total pledged', p.total)) +
+    '<p style="margin:0 0 6px"><b style="color:#143d20">What happens next</b></p>' +
+    '<ol style="margin:0 0 14px;padding-left:20px"><li>A member of our team will call you to confirm your gifts.</li><li>We will email you the supplying shop&rsquo;s account details.</li><li>You pay the shop <b>directly</b>. The team never receives or holds your money.</li><li>Once the shop confirms your payment, we send you a thank-you.</li></ol>' +
+    (p.message ? '<p style="margin:0 0 14px;color:#5c4509;background:#fff6d6;border-radius:12px;padding:10px 14px">Your note to the children: &ldquo;' + hesc_(p.message) + '&rdquo;</p>' : '') +
+    '<p style="margin:0">Please keep this reference handy: <b>' + hesc_(p.ref) + '</b>.</p>';
+  return { subject: 'Your Christmas pledge is placed (' + p.ref + ') · Happy Hill', html: giftShell_('Thank you, ' + f + '. Your pledge ' + p.ref + ' is placed.', 'Pledge received', 'Thank you, ' + hesc_(f) + '.', body),
+    text: 'Dear ' + f + ',\n\nThank you. Your pledge ' + p.ref + ' of ' + inr_(p.total) + ' is placed and reserved for the children of Happy Hill.\n\nNext: our team will call you, then email the supplying shop\'s account details. You pay the shop directly; the team never receives your money. After the shop confirms, we will send a thank-you.\n\nWith gratitude,\nThe Happy Hill team\nDCIP Kozhikode' };
 }
 
-/* Run once from the editor to approve email sending and see the template: sends a sample to the account that owns the script. */
+/* 2. Sent from the admin page: where and how to pay (directly to the shop) */
+function giftPayEmail_(p) {
+  var pay = giftPay_(), groups = {}, order = [];
+  p.lines.forEach(function (l) {
+    var sid = pay.map[l.id], shop = pay.shops.filter(function (s) { return s.id === sid; })[0];
+    if (!shop) throw new Error('No shop is set for ' + giftLabel_(l) + '. Add it under Payment details first.');
+    if (!groups[shop.id]) { groups[shop.id] = { shop: shop, lines: [], total: 0 }; order.push(shop.id); }
+    groups[shop.id].lines.push(l); groups[shop.id].total += l.amount;
+  });
+  var f = giftFirst_(p);
+  var blocks = order.map(function (id) {
+    var g = groups[id], s = g.shop, rows = [['Pay to', s.name], ['Account name', s.holder], ['Bank', s.bank], ['Account number', s.account], ['IFSC', s.ifsc], ['UPI', s.upi], ['Shop phone', s.phone]].filter(function (r) { return r[1]; });
+    return giftBox_('<div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#7d8f82;font-weight:700">Amount to pay</div><div style="font-size:26px;font-weight:700;color:#1f6b33;margin:2px 0 8px">' + inr_(g.total) + '</div>' +
+      '<div style="font-size:13.5px;color:#7d8f82;margin-bottom:8px">' + g.lines.map(function (l) { return hesc_(giftLabel_(l)); }).join(', ') + '</div>' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + rows.map(function (r) { return '<tr><td style="padding:5px 0;width:38%;font-size:13.5px;color:#7d8f82">' + hesc_(r[0]) + '</td><td style="padding:5px 0;font-size:15px;font-weight:600;color:#17301f">' + hesc_(r[1]) + '</td></tr>'; }).join('') + '</table>' +
+      (s.note ? '<div style="font-size:13.5px;color:#5c4509;margin-top:8px">' + hesc_(s.note) + '</div>' : ''));
+  }).join('');
+  var body = '<p style="margin:0 0 14px">Dear ' + hesc_(f) + ',</p>' +
+    '<p style="margin:0 0 10px">Thank you for confirming your gifts (ref <b>' + hesc_(p.ref) + '</b>). To keep everything transparent, <b>you pay the shop directly</b>. Happy Hill and its team never receive or handle your money.</p>' +
+    blocks +
+    '<p style="margin:0 0 6px"><b style="color:#143d20">Please</b></p>' +
+    '<ul style="margin:0 0 14px;padding-left:20px"><li>Write <b>' + hesc_(p.ref) + '</b> in the payment remark.</li><li>Reply to this email with a screenshot or the transaction number once you have paid.</li><li>Pay only to the details in this email. If anything looks different, call us before paying.</li></ul>' +
+    '<p style="margin:0">After the shop confirms your payment, you will receive our thank-you.</p>';
+  return { subject: 'How to pay for your gifts (' + p.ref + ') · Happy Hill', html: giftShell_('Pay the shop directly. Ref ' + p.ref, 'Payment details', 'Paying for your gifts', body),
+    text: 'Dear ' + f + ',\n\nTo pay for your gifts (ref ' + p.ref + '), pay the shop directly:\n\n' + order.map(function (id) { var g = groups[id], s = g.shop; return inr_(g.total) + ' to ' + s.name + (s.holder ? '\nAccount name: ' + s.holder : '') + (s.bank ? '\nBank: ' + s.bank : '') + (s.account ? '\nAccount: ' + s.account : '') + (s.ifsc ? '\nIFSC: ' + s.ifsc : '') + (s.upi ? '\nUPI: ' + s.upi : ''); }).join('\n\n') + '\n\nWrite ' + p.ref + ' in the remark and reply with a screenshot after paying. The Happy Hill team never receives your money.\n\nThe Happy Hill team' };
+}
+
+/* 3. Sent when the admin marks the pledge Paid (the shop has confirmed) */
+function giftThanksEmail_(p) {
+  var f = giftFirst_(p), amt = p.paidAmount || p.total;
+  var body = '<p style="margin:0 0 14px">Dear ' + hesc_(f) + ',</p>' +
+    '<p style="margin:0 0 14px">The shop has confirmed your payment of <b style="color:#143d20">' + inr_(amt) + '</b>. Because you stood up, a child in one of our welfare homes who has no one of their own to wish for them will open a gift this Christmas, and know that someone cared.</p>' +
+    giftBox_('<div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#7d8f82;font-weight:700;margin-bottom:6px">Your gift · Ref ' + hesc_(p.ref) + '</div>' + giftLinesHtml_(p.lines, 'Confirmed', amt) +
+      (p.paidOn ? '<div style="font-size:12.5px;color:#7d8f82;margin-top:8px">Confirmed on ' + hesc_(fmtDate_(p.paidOn)) + (p.paidRef ? ' · ' + hesc_(p.paidRef) : '') + '</div>' : '')) +
+    (p.message ? '<p style="margin:0 0 14px;color:#5c4509;background:#fff6d6;border-radius:12px;padding:10px 14px">Your note to the children: &ldquo;' + hesc_(p.message) + '&rdquo;<br><span style="font-size:13px">We will pass it on.</span></p>' : '') +
+    '<p style="margin:0 0 18px">The gift will be handed over to the children by the Happy Hill team before Christmas.</p>' +
+    '<p style="margin:0;text-align:center"><a href="' + GIFT_SITE + '/gifts.html" style="display:inline-block;background:#f6c945;color:#3d2f00;text-decoration:none;font-weight:700;font-size:15px;padding:12px 26px;border-radius:999px">Share the wish list with a friend</a></p>';
+  return { subject: 'Thank you, ' + f + '. Your gift for the children of Happy Hill', html: giftShell_('Thank you, ' + f + '. Your payment is confirmed.', 'Thank you', 'Thank you, ' + hesc_(f) + '.', body),
+    text: 'Dear ' + f + ',\n\nThe shop has confirmed your payment of ' + inr_(amt) + ' (ref ' + p.ref + '). Your gift will be handed over to the children by our team before Christmas. Thank you for standing up for them.\n\nWith gratitude,\nThe Happy Hill team\nDCIP Kozhikode' };
+}
+
+/* Run once from the editor to approve email sending and see all three templates: sends samples to the account that owns the script. */
 function giftEmailTest() {
   var me = Session.getEffectiveUser().getEmail();
   var p = { name: 'Sample Giver', email: me, ref: 'HH-XM-0000', total: 1750, paidAmount: 1750, paidOn: today_(), paidRef: 'Sample', message: 'Merry Christmas! We are thinking of you.', lines: [{ id: 'boots', qty: 1, amount: 750 }, { id: 'bicycle-small', qty: 0, amount: 1000 }] };
-  var r = giftSendThanks_(p);
-  Logger.log(r.sent ? 'Sample thank-you sent to ' + me : 'Not sent: ' + r.error);
+  var out = [giftMail_(p, giftAckEmail_(p))];
+  try { out.push(giftMail_(p, giftPayEmail_(p))); } catch (e) { out.push({ sent: false, error: e.message }); }
+  out.push(giftMail_(p, giftThanksEmail_(p)));
+  Logger.log(out.map(function (r, i) { return ['Acknowledgement', 'Payment details', 'Thank-you'][i] + ': ' + (r.sent ? 'sent to ' + me : 'NOT sent: ' + r.error); }).join('\n'));
 }

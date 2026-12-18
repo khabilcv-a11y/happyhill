@@ -5,6 +5,7 @@
   'use strict';
   window.HH_GIFTS = {
     campaign: 'Happy Hill Christmas 2026',
+    buffer: 1.5,          // pledges are open up to need x 1.5, because some pledges never complete; keep equal to GIFT_BUFFER in Code.gs
     contactEmail: 'dcipclt@gmail.com',
     cats: [
       { id: 'sports', label: 'Sports' },

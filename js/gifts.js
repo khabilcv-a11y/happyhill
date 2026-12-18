@@ -24,7 +24,7 @@
   document.addEventListener('error', e => { const i = e.target; if (i && i.tagName === 'IMG' && i.dataset.art) { i.outerHTML = artSvg(i.dataset.art); } }, true);   // a missing photo falls back to the drawing
 
   /* ---------- state ---------- */
-  const items = G.items.map(i => Object.assign({ raised: 0 }, i));
+  const items = G.items.map(i => Object.assign({ raised: 0, cap: Math.ceil(i.need * (G.buffer || 1) - 1e-9) }, i));
   const byId = id => items.find(i => i.id === id);
   let basket = {};                     // id -> { qty, amount }
   let stats = { donors: 0, wall: [] };
@@ -33,7 +33,7 @@
   const PRICES = [['any', 'Any price', 0, 1e9], ['u500', 'Under ₹500', 0, 500], ['u1k', '₹500 to ₹1,000', 500, 1000], ['u5k', '₹1,000 to ₹5,000', 1000, 5000], ['o5k', '₹5,000 and above', 5000, 1e9]];
   try { basket = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { basket = {}; }
 
-  const goal = it => it.price * it.need;
+  const goal = it => it.price * it.cap;
   const left = it => Math.max(0, goal(it) - it.raised);
   const maxQty = it => Math.floor(left(it) / it.price);
   const lineAmt = id => (basket[id] ? basket[id].amount : 0);
@@ -56,7 +56,7 @@
     try {
       const res = await fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, payload || {})), signal: ctl.signal });
       const j = await res.json();
-      if (!j.ok) throw new Error(j.error || 'Request failed');
+      if (!j.ok) throw new Error(j.error === 'AUTH' || /unknown action/i.test(j.error || '') ? 'service' : (j.error || 'Request failed'));
       return j;
     } finally { clearTimeout(t); }
   }
@@ -64,7 +64,7 @@
     try {
       const j = await api('giftStats');
       live = true;
-      (j.items || []).forEach(s => { const it = byId(s.id); if (it) { it.raised = Number(s.raised) || 0; if (s.price) it.price = Number(s.price); if (s.need) it.need = Number(s.need); } });
+      (j.items || []).forEach(s => { const it = byId(s.id); if (it) { it.raised = Number(s.raised) || 0; if (s.price) it.price = Number(s.price); if (s.need) it.need = Number(s.need); if (s.cap) it.cap = Number(s.cap); } });
       stats = { donors: j.donors || 0, wall: j.wall || [] };
     } catch (e) { live = false; }
     clean(); save(); paintAll();
@@ -117,26 +117,26 @@
     $('#products').innerHTML = list.map(it => {
       const lf = left(it), done = lf <= 0, p = Math.round(pct(it) * 100), inB = basket[it.id];
       const units = Math.max(0, Math.ceil(lf / it.price));
-      const badge = done ? 'Fully gifted' : p >= 60 ? 'Almost there' : it.tag || '';
+      const badge = done ? 'Pledges closed' : p >= 60 ? 'Almost there' : it.tag || '';
       let status, cls = 'ok';
-      if (done) { status = 'All gifted. Thank you!'; cls = 'done'; }
-      else if (it.share) { status = `${inr(lf)} still needed`; cls = p >= 60 ? 'low' : 'ok'; }
-      else if (units === 1 && it.need > 1) { status = 'Only 1 still needed'; cls = 'low'; }
-      else status = `${units} of ${it.need} still needed`;
+      if (done) { status = 'Pledges closed. Thank you!'; cls = 'done'; }
+      else if (it.share) { status = `${inr(lf)} still open`; cls = p >= 60 ? 'low' : 'ok'; }
+      else if (units === 1 && it.cap > 1) { status = 'Only 1 still open'; cls = 'low'; }
+      else status = `${units} of ${it.cap} still open`;
       const q = inB && inB.qty ? inB.qty : 1;
       let act;
-      if (done) act = '<button class="btn btn-line wide" disabled>Fully gifted</button>';
+      if (done) act = '<button class="btn btn-line wide" disabled>Pledges closed</button>';
       else if (it.share) act = `<div class="pact">
-          <button class="btn btn-buy wide" type="button" data-whole="${it.id}">Gift the whole ${it.need > 1 ? 'one' : 'gift'}</button>
+          ${lf >= it.price ? `<button class="btn btn-buy wide" type="button" data-whole="${it.id}">Gift the whole ${it.cap > 1 ? 'one' : 'gift'}</button>` : ''}
           <button class="btn btn-alt wide" type="button" data-chip="${it.id}" aria-expanded="false">Chip in a share</button></div>
         <div class="share" id="share-${it.id}" hidden><p>Any amount helps. Pick one or type your own.</p>
           <div class="amts">${[500, 1000, 2000].filter(a => a < lf).concat([lf]).map((a, k, arr) => `<button type="button" data-amt="${a}" data-for="${it.id}">${k === arr.length - 1 && ![500, 1000, 2000].includes(a) ? 'All ' + inr(a) : inr(a)}</button>`).join('')}</div>
-          <div class="own"><span>₹</span><input type="number" inputmode="numeric" min="100" max="${lf}" step="50" placeholder="Your amount" id="own-${it.id}" aria-label="Amount to chip in for ${esc(it.name)}"><button class="btn btn-buy" type="button" data-own="${it.id}">Add</button></div></div>`;
+          <div class="own"><span>₹</span><input type="number" inputmode="numeric" min="${Math.min(100, lf)}" max="${lf}" step="50" placeholder="Your amount" id="own-${it.id}" aria-label="Amount to chip in for ${esc(it.name)}"><button class="btn btn-buy" type="button" data-own="${it.id}">Add</button></div></div>`;
       else act = `<div class="pact row"><div class="qty" data-for="${it.id}"><button type="button" data-q="-1" aria-label="Fewer">−</button><output id="q-${it.id}" aria-live="polite">${q}</output><button type="button" data-q="1" aria-label="More">+</button></div>
           <button class="btn btn-buy" type="button" data-add="${it.id}">${inB ? 'Update basket' : 'Add to basket'}</button></div>`;
       return `<article class="prod ${done ? 'full' : ''}" id="p-${it.id}"><div class="p-art">${thumb(it)}${badge ? `<span class="badge ${done ? 'b-done' : ''}">${esc(badge)}</span>` : ''}${inB ? '<span class="inb">In your basket</span>' : ''}</div>
-        <div class="p-body"><h3>${esc(it.name)}</h3><p class="unit">${esc(it.unit)}${it.need > 1 ? ' · ' + it.need + ' needed' : ''}</p>
-        <p class="price"><sup>₹</sup>${Math.round(it.price).toLocaleString('en-IN')}${it.need > 1 ? '<small> each</small>' : ''}</p>
+        <div class="p-body"><h3>${esc(it.name)}</h3><p class="unit">${esc(it.unit)}${it.cap > 1 ? ' · ' + it.cap + ' wanted' : ''}</p>
+        <p class="price"><sup>₹</sup>${Math.round(it.price).toLocaleString('en-IN')}${it.cap > 1 ? '<small> each</small>' : ''}</p>
         <p class="why">${esc(it.why)}</p>
         <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="${esc(it.name)} progress"><i style="width:${p}%"></i></div>
         <p class="pstat ${cls}">${status}</p>${act}</div></article>`;
@@ -162,7 +162,7 @@
   function paintWall() {
     const w = stats.wall || [];
     $('#wall-sub').textContent = w.length ? `${stats.donors} kind ${stats.donors === 1 ? 'heart has' : 'hearts have'} stood up for the children so far.` : 'Be among the first names on this wall.';
-    $('#wall-list').innerHTML = w.length ? w.map((x, i) => `<div class="heart" style="--d:${(i % 8) * .12}s"><span aria-hidden="true">❤</span><b>${esc(x.n)}</b><small>${esc(x.t)}</small></div>`).join('') : '<p class="muted center">Your name could be the first one here.</p>';
+    $('#wall-list').innerHTML = w.length ? w.map((x, i) => `<div class="heart" style="--d:${(i % 8) * .12}s"><span class="hi" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.2 5 6.6 5c2 0 3.5 1.1 5.4 3 1.9-1.900 3.400-3 5.400-3 3.400 0 5.400 3.400 4.100 6.700C19.500 16.400 12 21 12 21z"/></svg></span><b>${esc(x.n)}</b><small>${esc(x.t)}</small></div>`).join('') : '<p class="muted center">Your name could be the first one here.</p>';
   }
 
   function paintAll() { paintHero(); paintSets(); paintProducts(); paintAmazon(); paintWall(); paintBasketBtn(); paintMini(); paintChips(); if (!$('#drawer').hidden) paintDrawer(); }
@@ -177,7 +177,7 @@
   }
   function addShare(id, amt) {
     const it = byId(id); amt = Math.round(Number(amt));
-    if (!(amt >= 100)) { toast('Please enter at least ₹100'); return false; }
+    if (!(amt >= Math.min(100, left(it)))) { toast('Please enter at least ₹100'); return false; }
     if (amt > left(it)) { toast(`Only ${inr(left(it))} is still needed for this gift`); return false; }
     basket[id] = { qty: 0, amount: amt };
     return true;
@@ -189,7 +189,7 @@
   function fly(src) {
     if (reduce || !src || !src.getBoundingClientRect) return;
     const a = src.getBoundingClientRect(), b = $('#basket-btn').getBoundingClientRect();
-    const dot = document.createElement('div'); dot.className = 'fly'; dot.textContent = '🎁';
+    const dot = document.createElement('div'); dot.className = 'fly'; dot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v4H4zM5 13v8h14v-8M12 9v12M12 9c-1-4-5-5-5-2.500C7 8 9 9 12 9zM12 9c1-4 5-5 5-2.500C17 8 15 9 12 9z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/></svg>';
     dot.style.left = (a.left + a.width / 2 - 18) + 'px'; dot.style.top = (a.top + a.height / 2 - 18) + 'px';
     document.body.appendChild(dot);
     dot.animate([{ transform: 'translate(0,0) scale(1.2)', opacity: 1 }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(.5)`, opacity: .2 }], { duration: 650, easing: 'cubic-bezier(.5,-.2,.6,1)' }).onfinish = () => { dot.remove(); $('#basket-btn').classList.remove('bump'); void $('#basket-btn').offsetWidth; $('#basket-btn').classList.add('bump'); };
@@ -223,7 +223,7 @@
     const ids = Object.keys(basket), names = ids.map(id => (basket[id].qty > 1 ? basket[id].qty + ' × ' : '') + byId(id).name.toLowerCase());
     const list = names.length > 2 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names.join(' and ');
     let tier = t >= 10000 ? 'You are changing the whole home.' : t >= 4000 ? 'That is a gift children will talk about for years.' : t >= 1000 ? 'That is a proper Christmas for a child.' : 'Small gifts make the loudest laughter.';
-    return `<p class="impact"><span aria-hidden="true">✨</span> ${esc(tier)} Your ${inr(t)} brings ${esc(list)}.</p>`;
+    return `<p class="impact"><span aria-hidden="true"></span> ${esc(tier)} Your ${inr(t)} brings ${esc(list)}.</p>`;
   }
 
   /* ---------- "added" popup ---------- */
@@ -256,7 +256,7 @@
     const body = $('#dr-body'), foot = $('#dr-foot'), ids = Object.keys(basket);
     $('#dr-title').textContent = step === 'details' ? 'Your details' : 'Your gift basket';
     if (!ids.length) {
-      body.innerHTML = `<div class="empty"><div aria-hidden="true">🎁</div><h3>Your basket is empty</h3><p>Choose a gift for a child who has no one to wish for them.</p><button class="btn btn-solid" data-closedr type="button">See the gifts</button></div>
+      body.innerHTML = `<div class="empty"><div class="em-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v4H4zM5 13v8h14v-8M12 9v12M12 9c-1-4-5-5-5-2.500C7 8 9 9 12 9zM12 9c1-4 5-5 5-2.500C17 8 15 9 12 9z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/></svg></div><h3>Your basket is empty</h3><p>Choose a gift for a child who has no one to wish for them.</p><button class="btn btn-solid" data-closedr type="button">See the gifts</button></div>
         <div class="sug-list"><h4>A good place to begin</h4>${suggest(3).map(sugRow).join('')}</div>`;
       foot.innerHTML = ''; return;
     }
@@ -264,21 +264,21 @@
     const nd = nudge(), sg = suggest(3);
     body.innerHTML = `<ul class="lines">${ids.map(id => {
       const it = byId(id), l = basket[id];
-      return `<li><div class="l-art">${thumb(it)}</div><div class="l-info"><b>${esc(it.name)}</b><small>${l.qty ? esc(it.unit === 'each' ? 'Whole gift' : it.unit) : 'A share of this gift'} · ${inr(it.price)}${it.need > 1 && l.qty ? ' each' : ''}</small>
+      return `<li><div class="l-art">${thumb(it)}</div><div class="l-info"><b>${esc(it.name)}</b><small>${l.qty ? esc(it.unit === 'each' ? 'Whole gift' : it.unit) : 'A share of this gift'} · ${inr(it.price)}${it.cap > 1 && l.qty ? ' each' : ''}</small>
         ${l.qty ? `<div class="qty sm" data-line="${id}"><button type="button" data-lq="-1" aria-label="Fewer">−</button><output>${l.qty}</output><button type="button" data-lq="1" aria-label="More" ${l.qty >= maxQty(it) ? 'disabled' : ''}>+</button></div>` : `<label class="amt-edit">₹<input type="number" min="100" max="${left(it)}" step="50" value="${l.amount}" data-lamt="${id}" aria-label="Amount for ${esc(it.name)}"></label>`}</div>
         <div class="l-end"><b>${inr(l.amount)}</b><button type="button" class="rm" data-rm="${id}" aria-label="Remove ${esc(it.name)}">Remove</button></div></li>`;
     }).join('')}</ul>
       ${impact()}
       ${nd ? `<div class="nudge"><div class="n-bar"><i style="width:${Math.round(nd.have / nd.b.items.length * 100)}%"></i></div><p><b>${nd.have} of ${nd.b.items.length}</b> for the ${esc(nd.b.name)}. Add ${nd.miss.map(id => esc(byId(id).name.toLowerCase())).join(' and ')} to complete it.</p><button class="btn btn-line" type="button" data-fillset="${nd.b.id}">Complete the set</button></div>` : ''}
       ${sg.length ? `<div class="sug-list"><h4>Add this too</h4>${sg.map(sugRow).join('')}</div>` : ''}`;
-    foot.innerHTML = `<div class="tot"><span>Your gift</span><b>${inr(basketTotal())}</b></div><button class="btn btn-solid wide" data-next type="button">Continue to give</button><p class="fine">No payment is taken on this page. Our team will call you to confirm and guide the transfer.</p>`;
+    foot.innerHTML = `<div class="tot"><span>Your gift</span><b>${inr(basketTotal())}</b></div><button class="btn btn-solid wide" data-next type="button">Continue to give</button><p class="fine">Nothing is paid on this page. After our team confirms your gifts, we email you the shop&rsquo;s account details and you pay the shop directly.</p>`;
   }
   const sugRow = s => `<div class="sug"><div class="l-art">${thumb(s)}</div><div class="l-info"><b>${esc(s.name)}</b><small>${esc(s.why)}</small></div><div class="l-end"><b>${inr(s.price)}</b><button class="btn btn-line" data-sug="${s.id}" type="button">Add</button></div></div>`;
 
   function paintDetails() {
     let d = {}; try { d = JSON.parse(localStorage.getItem(DKEY) || '{}'); } catch (e) { }
     $('#dr-body').innerHTML = `<form id="pledge" novalidate autocomplete="on">
-      <p class="intro">Just a few details. A member of the Happy Hill team will call to confirm your gifts and guide you on sending the amount, and a thank-you email will follow.</p>
+      <p class="intro">Just a few details. A member of the Happy Hill team will call to confirm your gifts. You then pay the supplying shop directly. Nothing goes through us.</p>
       <label>Full name<input name="name" required autocomplete="name" value="${esc(d.name || '')}" maxlength="80"></label>
       <div class="f2"><label>Mobile number<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="10-digit number" value="${esc(d.phone || '')}" maxlength="15"></label>
       <label>Email<input name="email" type="email" required autocomplete="email" value="${esc(d.email || '')}" maxlength="100"></label></div>
@@ -313,7 +313,7 @@
     } catch (e) {
       btn.disabled = false; btn.textContent = 'Send my gift pledge';
       const mail = `mailto:${G.contactEmail}?subject=${encodeURIComponent('Christmas gift pledge')}&body=${encodeURIComponent(`Name: ${body.name}\nPhone: ${phone}\nEmail: ${body.email}\n\n` + lines.map(l => `${byId(l.id).name} ${l.qty ? 'x' + l.qty : '(share)'} - ${inr(l.amount)}`).join('\n') + `\n\nTotal: ${inr(basketTotal())}`)}`;
-      if (e.message === 'offline' || e.name === 'TypeError' || e.name === 'AbortError') { err.innerHTML = `We could not reach the server just now. Please try again in a moment, or <a href="${mail}">email your pledge to us</a>.`; err.hidden = false; }
+      if (['offline', 'service'].includes(e.message) || e.name === 'TypeError' || e.name === 'AbortError') { err.innerHTML = `We could not record your pledge just now. Please try again in a moment, or <a href="${mail}">email your pledge to us</a> and we will take it from there.`; err.hidden = false; }
       else show(e.message);
       if (/just|remaining|needed|taken/i.test(e.message)) loadStats();
     }
@@ -322,11 +322,11 @@
   /* ---------- thank-you dialog ---------- */
   function thanks(o) {
     const first = esc(o.name.split(' ')[0]);
-    $('#th-card').innerHTML = `<div class="th-hearts" aria-hidden="true">${'❤'.repeat(1)}</div>
-      <p class="th-k">Pledge received</p><h2 id="th-title">Thank you, ${first}.</h2>
-      <p class="th-big">Because of you, a child who has no one of their own to wish for them will open a gift this Christmas, and know that someone stood up for them.</p>
+    $('#th-card').innerHTML = `<div class="th-hearts" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.2 5 6.6 5c2 0 3.5 1.1 5.4 3 1.9-1.900 3.400-3 5.400-3 3.400 0 5.400 3.400 4.100 6.700C19.500 16.400 12 21 12 21z"/></svg></div>
+      <p class="th-k">Pledge placed</p><h2 id="th-title">Thank you, ${first}.</h2>
+      <p class="th-big">Because of you, a child who has no one of their own to wish for them may open a gift this Christmas, and know that someone stood up for them.</p>
       <div class="th-sum"><div class="th-ref"><span>Your reference</span><b>${esc(o.ref)}</b></div><ul>${o.lines.map(l => `<li><span>${l.qty ? (l.qty > 1 ? l.qty + ' × ' : '') + esc(l.name) : 'A share of ' + esc(l.name)}</span><b>${inr(l.amount)}</b></li>`).join('')}</ul><div class="th-tot"><span>Total</span><b>${inr(o.total)}</b></div></div>
-      <ol class="th-next"><li>Our team will call you within a day or two to confirm.</li><li>They will guide you on sending the amount.</li><li>A thank-you email will reach <b>${esc(o.email)}</b> once it is received.</li></ol>
+      <ol class="th-next"><li>A confirmation email is on its way to <b>${esc(o.email)}</b>.</li><li>Our team will call you to confirm your gifts, then email the shop&rsquo;s account details.</li><li>You pay the shop <b>directly</b>. Happy Hill never receives your money.</li><li>When the shop confirms, we send your thank-you.</li></ol>
       <div class="th-act"><a class="btn btn-solid" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent('I just pledged a Christmas gift for the children of the Kozhikode welfare homes through Happy Hill. Join me: ' + location.origin + location.pathname)}">Tell a friend on WhatsApp</a><button class="btn btn-line" id="th-close" type="button">Gift something more</button></div>`;
     $('#thanks').hidden = false; document.body.classList.add('lock'); requestAnimationFrame(() => $('#thanks').classList.add('on'));
     $('#th-close').focus(); confetti();

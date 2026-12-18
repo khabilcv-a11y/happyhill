@@ -57,9 +57,13 @@ The public home page is `index.html`; the tracker sign-in is `portal.html`. All 
 
 ## Christmas gifts (gifts.html, gifts-admin.html)
 
-1. Paste the updated `apps-script/Code.gs`, run `setup` once (it adds the `GiftPledges` tab), then Deploy > Manage deployments > Edit > New version.
-2. Run `giftEmailTest` once and approve the email permission. It sends a sample thank-you to the script owner's own address.
-3. Contributors use `gifts.html`. The team signs in at `gifts-admin.html` with a tracker admin or district account (district is view only).
-4. Prices and quantities live in two places that must match: `GIFT_ITEMS` in `Code.gs` and `items` in `js/gifts-data.js`.
-5. Amazon items: fill `amazon.items` (name, price, img, url) in `js/gifts-data.js`. The section appears once there is at least one.
-6. The thank-you email is sent from the account that owns the script (about 100 emails a day on a free Google account).
+Why the page shows "AUTH" or "could not record your pledge": the live Apps Script is still the old version. The gift code only works after steps 1 and 2.
+
+1. Paste the updated `apps-script/Code.gs` into the script, run `setup` once (it adds the `GiftPledges` tab), then Deploy > Manage deployments > pencil > Version: New version > Deploy.
+2. Run `giftEmailTest` once and approve the email permission. It sends the three emails (acknowledgement, payment details, thank-you) to the script owner's own address, so you can see them.
+3. Open `gifts-admin.html`, sign in with an admin account, click "Payment details (shops)", add each shop's account and choose which shop supplies which gift. Save.
+4. Flow: the donor pledges and gets an acknowledgement email. The admin calls them, then clicks "Email shop payment details" (status becomes Awaiting payment). The donor pays the shop directly. When the shop confirms, click "Shop confirmed: mark paid and email thanks".
+5. Pledges are accepted up to 1.5 x the real need (`GIFT_BUFFER` in `Code.gs`, `buffer` in `js/gifts-data.js`; keep them equal). Decline a pledge that never completes to release its items.
+6. Prices and quantities live in two places that must match: `GIFT_ITEMS` in `Code.gs` and `items` in `js/gifts-data.js`.
+7. Amazon items: fill `amazon.items` (name, price, img, url) in `js/gifts-data.js`. The section appears once there is at least one.
+8. Emails come from the account that owns the script (about 100 a day on a free Google account). Each pledge sends one email, so 100 pledges a day is the limit.

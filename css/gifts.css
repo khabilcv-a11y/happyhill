@@ -268,3 +268,20 @@ body.gifts.lock{overflow:hidden}
 .shop>*,.results{min-width:0}
 .chips{max-width:100%}
 @media(max-width:560px){.p-art{aspect-ratio:16/10}.p-art svg{width:44%}}
+
+/* ---- calmer, more professional finish ---- */
+.lights{display:none}
+.g-hero{padding:64px 0 72px}
+.g-hero-card{animation:none}
+.hi svg{width:18px;height:18px;fill:var(--xred);display:block}
+.hi{display:flex;animation:beat 2.2s ease-in-out infinite}
+.th-hearts svg{width:54px;height:54px;fill:var(--xred);display:block;margin:0 auto}
+.em-ic svg{width:54px;height:54px;color:var(--forest)}.empty .em-ic{font-size:0;animation:none}
+.fly{color:var(--forest);background:#fff;border-radius:50%;box-shadow:0 8px 20px rgba(0,0,0,.25)}.fly svg{width:20px;height:20px}
+.trust{background:#fff;border-bottom:1px solid var(--line)}
+.trust-in{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding:26px 0}
+.trust-in>div{display:grid;grid-template-columns:30px 1fr;column-gap:12px;align-items:start}
+.trust-in .ic{grid-row:1/3;width:26px;height:26px;color:var(--forest);margin-top:3px}
+.trust-in b{font-size:15px}.trust-in span{font-size:13.5px;color:var(--muted);line-height:1.5}
+.fineprint{margin:22px 0 0;font-size:13.5px;color:var(--muted);max-width:760px}
+@media(max-width:860px){.trust-in{grid-template-columns:1fr;gap:16px}}

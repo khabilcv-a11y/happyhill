@@ -34,7 +34,7 @@ button,input,select,textarea{font:inherit}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:#fafcf9;position:sticky;top:0}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--green-50)}tbody tr.sel{background:var(--green-100)}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600}
-.s-New{background:#fff6d6;color:#8a6410}.s-Contacted{background:#e6f1fc;color:var(--blue)}.s-Confirmed{background:#efe9fb;color:#7050c8}.s-Paid{background:var(--green-100);color:var(--forest)}.s-Declined{background:#eee;color:#666}
+.s-New{background:#fff6d6;color:#8a6410}.s-Contacted{background:#e6f1fc;color:var(--blue)}.s-Awaiting{background:#efe9fb;color:#7050c8}.s-Paid{background:var(--green-100);color:var(--forest)}.s-Declined{background:#eee;color:#666}
 .panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
 .panel h2{font-size:19px;margin-bottom:2px}.muted{color:var(--muted);font-size:13.5px}
 .sec{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.sec h3{font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
@@ -45,6 +45,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--green-50)}tbody tr.sel{b
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}
 textarea,.panel input,.panel select{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;background:#fff}
 label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
+.shops{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:18px}.shops h3{font-size:16px;margin-bottom:4px}.shopgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:12px 0}.shopc{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fafcf9}.shopc input,.shopc textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;margin-bottom:6px;background:#fff}.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;margin:10px 0}.map label{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--ink);font-size:14px}.map select{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;max-width:150px}.info{background:#f0f7ec;border-radius:12px;padding:10px 14px;font-size:13.5px;color:#33493a;margin:8px 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#17301f;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;z-index:9}
 @media(max-width:980px){.layout{grid-template-columns:1fr}.panel{position:static;max-height:none}}
 </style>
@@ -62,7 +63,7 @@ label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
   const inr = n => '₹' + Math.round(n || 0).toLocaleString('en-IN');
   const fmt = t => t ? new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   let token = ''; try { token = sessionStorage.getItem('hh-token') || ''; } catch (e) { }
-  let D = null, sel = '', tab = 'All', q = '';
+  let D = null, sel = '', tab = 'All', q = '', showShops = false, draft = null;
 
   async function api(action, payload) {
     const res = await fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token }, payload || {})) });
@@ -98,12 +99,15 @@ label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
     $('#app').innerHTML = `<div class="wrap">
       <div class="kpis"><div class="kpi"><b>${P.length}</b><span>Pledges</span></div><div class="kpi"><b>${todo}</b><span>New, to be called</span></div><div class="kpi"><b>${inr(pledged)}</b><span>Pledged of ${inr(goal)}</span></div><div class="kpi"><b>${inr(paid)}</b><span>Received</span></div></div>
       <div class="items">${D.items.map(i => { const r = D.raised[i.id] || 0, g = i.price * i.need; return `<div class="it"><small><b>${esc(i.name)}</b><span>${inr(r)} / ${inr(g)}</span></small><div class="bar"><i style="width:${Math.min(100, r / g * 100)}%"></i></div></div>`; }).join('')}</div>
-      <div class="tools"><input id="q" type="search" placeholder="Search name, phone, email, reference" value="${esc(q)}"><button class="btn" id="csv">Export CSV</button><button class="btn" id="reload">Refresh</button></div>
+      <div class="shops" id="shoppanel" ${showShops ? '' : 'hidden'}>${D.canEdit ? shopsHtml() : ''}</div>
+      <div class="tools"><input id="q" type="search" placeholder="Search name, phone, email, reference" value="${esc(q)}">${D.canEdit ? '<button class="btn" id="shops">Payment details (shops)</button>' : ''}<button class="btn" id="csv">Export CSV</button><button class="btn" id="reload">Refresh</button></div>
       <div class="tabs">${['All'].concat(D.statuses).map(s => `<button class="tab ${tab === s ? 'on' : ''}" data-tab="${s}">${s}<em>${counts[s]}</em></button>`).join('')}</div>
-      <div class="layout"><div class="tbl"><table><thead><tr><th>Ref</th><th>Contributor</th><th>Gifts</th><th>Amount</th><th>Status</th></tr></thead><tbody>${rows.map(p => `<tr data-id="${p.id}" class="${p.id === sel ? 'sel' : ''}"><td>${esc(p.ref)}<div class="muted">${fmt(p.createdAt)}</div></td><td><b>${esc(p.name)}</b><div class="muted">${esc(p.phone)}</div></td><td class="muted">${p.lines.length} ${p.lines.length === 1 ? 'item' : 'items'}</td><td>${inr(p.total)}</td><td><span class="pill s-${p.status}">${p.status}</span>${p.thanked ? '<div class="muted">Thanked ✓</div>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted" style="padding:30px;text-align:center">No pledges yet.</td></tr>'}</tbody></table></div>
+      <div class="layout"><div class="tbl"><table><thead><tr><th>Ref</th><th>Contributor</th><th>Gifts</th><th>Amount</th><th>Status</th></tr></thead><tbody>${rows.map(p => `<tr data-id="${p.id}" class="${p.id === sel ? 'sel' : ''}"><td>${esc(p.ref)}<div class="muted">${fmt(p.createdAt)}</div></td><td><b>${esc(p.name)}</b><div class="muted">${esc(p.phone)}</div></td><td class="muted">${p.lines.length} ${p.lines.length === 1 ? 'item' : 'items'}</td><td>${inr(p.total)}</td><td><span class="pill s-${p.status.split(' ')[0]}">${p.status}</span>${p.thanked ? '<div class="muted">Thanked ✓</div>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted" style="padding:30px;text-align:center">No pledges yet.</td></tr>'}</tbody></table></div>
       <aside class="panel" id="panel">${cur() ? detail(cur()) : '<p class="muted">Select a pledge to see the contributor, call notes and payment.</p>'}</aside></div></div>`;
     $('#q').oninput = e => { q = e.target.value.toLowerCase(); const pos = e.target.selectionStart; draw(); $('#q').focus(); $('#q').setSelectionRange(pos, pos); };
     $('#reload').onclick = load; $('#csv').onclick = csv;
+    const sb = $('#shops'); if (sb) sb.onclick = () => { showShops = !showShops; draft = null; draw(); };
+    if (showShops && D.canEdit) bindShops();
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); });
     document.querySelectorAll('tbody tr[data-id]').forEach(r => r.onclick = () => { sel = r.dataset.id; draw(); });
     bindDetail();
@@ -113,12 +117,12 @@ label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
     return `<h2>${esc(p.name)}</h2><div class="muted">${esc(p.ref)} · ${fmt(p.createdAt)}${p.city ? ' · ' + esc(p.city) : ''}</div>
     <div class="sec"><div class="contact"><a href="tel:${esc(ph)}">Call ${esc(ph)}</a><a target="_blank" rel="noopener" href="https://wa.me/91${esc(ph)}">WhatsApp</a><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>${p.showName ? '' : '<p class="muted" style="margin:8px 0 0">Asked not to be shown on the Wall of Hearts.</p>'}</div>
     <div class="sec"><h3>Gifts</h3><ul class="lines">${p.lines.map(l => `<li><span>${l.qty ? (l.qty > 1 ? l.qty + ' × ' : '') + esc(itName(l.id)) : 'Share of ' + esc(itName(l.id))}</span><b>${inr(l.amount)}</b></li>`).join('')}<li><b>Total</b><b>${inr(p.total)}</b></li></ul>${p.message ? `<p class="muted">Note for the children: “${esc(p.message)}”</p>` : ''}</div>
-    <div class="sec"><h3>Status</h3><div class="st">${D.statuses.map(s => `<button data-st="${s}" class="${p.status === s ? 'on' : ''}" ${ed && s !== 'Paid' ? '' : 'disabled'}>${s}</button>`).join('')}</div>${ed ? '<p class="muted" style="margin:8px 0 0">Declined releases the items for others. Use the payment box below to mark Paid.</p>' : '<p class="muted">View only.</p>'}</div>
+    <div class="sec"><h3>Status</h3><div class="st">${D.statuses.map(s => `<button data-st="${s}" class="${p.status === s ? 'on' : ''}" ${ed && s !== 'Paid' ? '' : 'disabled'}>${s}</button>`).join('')}</div>${ed ? '<p class="muted" style="margin:8px 0 0">Declined releases the items for others. Paid is set from the payment box below, after the shop confirms.</p>' : '<p class="muted">View only.</p>'}</div>
     <div class="sec"><h3>Call notes</h3><ul class="rem">${p.remarks.map(r => `<li class="${r.sys ? 'sys' : ''}">${esc(r.text)}<small>${esc(r.by)} · ${fmt(r.at)}</small></li>`).join('') || '<li class="sys">No notes yet.</li>'}</ul>
       ${ed ? '<textarea id="rm" rows="2" placeholder="Add a note about the conversation"></textarea><button class="btn" id="addrm" style="margin-top:6px">Add note</button>' : ''}</div>
-    ${ed ? `<div class="sec"><h3>Payment received</h3><div class="row"><div><label>Amount (₹)</label><input id="pa" type="number" value="${p.paidAmount || p.total}"></div><div><label>Date</label><input id="po" type="date" value="${esc(p.paidOn || new Date().toISOString().slice(0, 10))}"></div></div>
+    ${ed ? `<div class="sec"><h3>Payment to the shop</h3>${p.status !== 'Paid' && p.status !== 'Declined' ? `<div class="info">Donors pay the shop directly. Email them the shop account details; the status moves to Awaiting payment.</div><button class="btn pri" id="sendpay">Email shop payment details</button><div style="height:12px"></div>` : ''}<h3>Shop confirmed payment</h3><div class="row"><div><label>Amount paid (₹)</label><input id="pa" type="number" value="${p.paidAmount || p.total}"></div><div><label>Date</label><input id="po" type="date" value="${esc(p.paidOn || new Date().toISOString().slice(0, 10))}"></div></div>
       <div style="margin:8px 0"><label>Transaction reference</label><input id="pr" value="${esc(p.paidRef)}" placeholder="UPI / bank reference"></div>
-      ${p.status === 'Paid' ? `<button class="btn" id="resend">${p.thanked ? 'Send thank-you email again' : 'Send thank-you email'}</button> <button class="btn" id="savepay">Save payment details</button>` : '<button class="btn pri" id="markpaid">Mark as paid and email thanks</button>'}
+      ${p.status === 'Paid' ? `<button class="btn" id="resend">${p.thanked ? 'Send thank-you email again' : 'Send thank-you email'}</button> <button class="btn" id="savepay">Save payment details</button>` : '<button class="btn pri" id="markpaid">Shop confirmed: mark paid and email thanks</button>'}
       <p class="muted" style="margin:8px 0 0">${p.thanked ? 'Thank-you sent ' + fmt(p.thankedAt) + '.' : 'A designed thank-you email goes to ' + esc(p.email) + '.'}</p></div>` : ''}`;
   }
   function bindDetail() {
@@ -127,9 +131,28 @@ label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
     document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => upd({ status: b.dataset.st }));
     const add = $('#addrm'); if (add) add.onclick = () => { const v = $('#rm').value.trim(); if (v) upd({ remark: v }, 'Note added'); };
     const pay = () => ({ paidAmount: $('#pa').value, paidOn: $('#po').value, paidRef: $('#pr').value });
-    const mp = $('#markpaid'); if (mp) mp.onclick = () => { if (confirm('Mark ' + p.ref + ' as paid and email a thank-you to ' + p.email + '?')) upd(Object.assign(pay(), { status: 'Paid' })); };
+    const mp = $('#markpaid'); if (mp) mp.onclick = () => { if (confirm('The shop has confirmed payment for ' + p.ref + '? This marks it paid and emails a thank-you to ' + p.email + '.')) upd(Object.assign(pay(), { status: 'Paid' })); };
     const sp = $('#savepay'); if (sp) sp.onclick = () => upd(pay(), 'Payment details saved');
+    const sp2 = $('#sendpay'); if (sp2) sp2.onclick = async () => { if (!confirm('Email the shop account details to ' + p.email + '?')) return; try { const j = await api('giftSendPay', { id: p.id }); Object.assign(p, j.pledge); draw(); toast(j.mail.sent ? 'Payment details emailed' : 'Email failed: ' + j.mail.error); } catch (e) { toast(e.message); } };
     const rs = $('#resend'); if (rs) rs.onclick = async () => { try { const j = await api('giftThank', { id: p.id }); Object.assign(p, j.pledge); draw(); toast(j.mail.sent ? 'Thank-you email sent' : 'Email failed: ' + j.mail.error); } catch (e) { toast(e.message); } };
+  }
+  function shopsHtml() {
+    const pay = draft || (draft = JSON.parse(JSON.stringify(D.pay || { shops: [], map: {} })));
+    const f = (i, k, ph) => `<input data-s="${i}" data-k="${k}" placeholder="${ph}" value="${esc(pay.shops[i][k] || '')}">`;
+    return `<h3>Shops where donors pay</h3><p class="muted" style="margin:0">Enter each shop's account once, then say which shop supplies which gift. These details are emailed to donors on request, and shown only to admins here.</p>
+      <div class="shopgrid">${pay.shops.map((s, i) => `<div class="shopc">${f(i, 'name', 'Shop name *')}${f(i, 'holder', 'Account holder name')}${f(i, 'bank', 'Bank and branch')}${f(i, 'account', 'Account number')}${f(i, 'ifsc', 'IFSC')}${f(i, 'upi', 'UPI ID')}${f(i, 'phone', 'Shop phone')}<textarea data-s="${i}" data-k="note" rows="2" placeholder="Note to donors (optional)">${esc(s.note || '')}</textarea><button class="btn warn" data-rmshop="${i}" type="button">Remove shop</button></div>`).join('')}</div>
+      <button class="btn" id="addshop" type="button">Add a shop</button>
+      <h3 style="margin-top:14px">Which shop supplies which gift</h3>
+      <div class="map">${D.items.map(it => `<label>${esc(it.name)}<select data-m="${it.id}"><option value="">Choose</option>${pay.shops.map(s => `<option value="${esc(s.id)}" ${pay.map[it.id] === s.id ? 'selected' : ''}>${esc(s.name || s.id)}</option>`).join('')}</select></label>`).join('')}</div>
+      <button class="btn pri" id="saveshops" type="button">Save payment details</button>`;
+  }
+  function bindShops() {
+    const pay = draft, panel = $('#shoppanel');
+    panel.querySelectorAll('[data-s]').forEach(el => el.oninput = () => { pay.shops[el.dataset.s][el.dataset.k] = el.value; });
+    panel.querySelectorAll('[data-m]').forEach(el => el.onchange = () => { pay.map[el.dataset.m] = el.value; });
+    $('#addshop').onclick = () => { let n = 1; while (pay.shops.some(s => s.id === 'S' + n)) n++; pay.shops.push({ id: 'S' + n, name: '' }); panel.innerHTML = shopsHtml(); bindShops(); };
+    panel.querySelectorAll('[data-rmshop]').forEach(b => b.onclick = () => { const s = pay.shops.splice(Number(b.dataset.rmshop), 1)[0]; Object.keys(pay.map).forEach(k => { if (pay.map[k] === s.id) delete pay.map[k]; }); panel.innerHTML = shopsHtml(); bindShops(); });
+    $('#saveshops').onclick = async () => { try { const j = await api('giftPaySave', { shops: pay.shops, map: pay.map }); D.pay = j.pay; draft = null; toast('Payment details saved'); draw(); } catch (e) { toast(e.message); } };
   }
   function csv() {
     const nm = id => (D.items.find(i => i.id === id) || {}).name || id;
