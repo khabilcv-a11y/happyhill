@@ -5,3 +5,6 @@ assets/DCIP logo (2).png
 *.pdf
 assets/gallery/
 *.mp4
+
+# unrelated documents kept local, not for this public repository
+Wisdom_Students_Fund_Collection_Details*.docx
