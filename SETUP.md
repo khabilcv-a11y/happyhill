@@ -67,3 +67,7 @@ Why the page shows "AUTH" or "could not record your pledge": the live Apps Scrip
 6. Prices and quantities live in two places that must match: `GIFT_ITEMS` in `Code.gs` and `items` in `js/gifts-data.js`.
 7. Amazon items: fill `amazon.items` (name, price, img, url) in `js/gifts-data.js`. The section appears once there is at least one.
 8. Emails come from the account that owns the script (about 100 a day on a free Google account). Each pledge sends one email, so 100 pledges a day is the limit.
+
+## Try the gifts flow without the Google script (demo mode)
+
+Add `?demo=1` to the address: `/gifts?demo=1` for donors, `/gifts-admin?demo=1` for the team. It runs the real server code from `apps-script/Code.gs` inside your browser against a pretend sheet kept only in that browser. No data goes to Google and no email is sent; the three emails appear in a "Demo outbox" on the admin page. Use "Reset demo" in the yellow bar to start over. Real use needs the Apps Script steps above.

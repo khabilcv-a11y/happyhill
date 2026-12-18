@@ -55,6 +55,7 @@ label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
 <div id="app"></div>
 <div class="toast" id="toast" hidden></div>
 <script src="js/config.js"></script>
+<script src="js/gifts-demo.js"></script>
 <script>
 (function () {
   'use strict';
@@ -99,6 +100,7 @@ label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
     $('#app').innerHTML = `<div class="wrap">
       <div class="kpis"><div class="kpi"><b>${P.length}</b><span>Pledges</span></div><div class="kpi"><b>${todo}</b><span>New, to be called</span></div><div class="kpi"><b>${inr(pledged)}</b><span>Pledged of ${inr(goal)}</span></div><div class="kpi"><b>${inr(paid)}</b><span>Received</span></div></div>
       <div class="items">${D.items.map(i => { const r = D.raised[i.id] || 0, g = i.price * i.need; return `<div class="it"><small><b>${esc(i.name)}</b><span>${inr(r)} / ${inr(g)}</span></small><div class="bar"><i style="width:${Math.min(100, r / g * 100)}%"></i></div></div>`; }).join('')}</div>
+      ${window.HH_DEMO ? outboxHtml() : ''}
       <div class="shops" id="shoppanel" ${showShops ? '' : 'hidden'}>${D.canEdit ? shopsHtml() : ''}</div>
       <div class="tools"><input id="q" type="search" placeholder="Search name, phone, email, reference" value="${esc(q)}">${D.canEdit ? '<button class="btn" id="shops">Payment details (shops)</button>' : ''}<button class="btn" id="csv">Export CSV</button><button class="btn" id="reload">Refresh</button></div>
       <div class="tabs">${['All'].concat(D.statuses).map(s => `<button class="tab ${tab === s ? 'on' : ''}" data-tab="${s}">${s}<em>${counts[s]}</em></button>`).join('')}</div>
@@ -110,6 +112,7 @@ label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
     if (showShops && D.canEdit) bindShops();
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); });
     document.querySelectorAll('tbody tr[data-id]').forEach(r => r.onclick = () => { sel = r.dataset.id; draw(); });
+    document.querySelectorAll('[data-view]').forEach(b => b.onclick = e => { e.stopPropagation(); viewMail(Number(b.dataset.view)); });
     bindDetail();
   }
   function detail(p) {
@@ -135,6 +138,16 @@ label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:3px}
     const sp = $('#savepay'); if (sp) sp.onclick = () => upd(pay(), 'Payment details saved');
     const sp2 = $('#sendpay'); if (sp2) sp2.onclick = async () => { if (!confirm('Email the shop account details to ' + p.email + '?')) return; try { const j = await api('giftSendPay', { id: p.id }); Object.assign(p, j.pledge); draw(); toast(j.mail.sent ? 'Payment details emailed' : 'Email failed: ' + j.mail.error); } catch (e) { toast(e.message); } };
     const rs = $('#resend'); if (rs) rs.onclick = async () => { try { const j = await api('giftThank', { id: p.id }); Object.assign(p, j.pledge); draw(); toast(j.mail.sent ? 'Thank-you email sent' : 'Email failed: ' + j.mail.error); } catch (e) { toast(e.message); } };
+  }
+  function outboxHtml() {
+    const o = window.HH_DEMO_OUTBOX();
+    return `<div class="shops"><h3>Demo outbox: emails that would have been sent</h3>${o.length ? `<table><tbody>${o.map((m, i) => `<tr data-mail="${i}"><td>${fmt(m.at)}</td><td>${esc(m.to)}</td><td><b>${esc(m.subject)}</b></td><td><button class="btn" data-view="${i}" type="button">View</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No emails yet. Place a pledge on the gifts page (add ?demo=1 to its address), then come back.</p>'}</div>`;
+  }
+  function viewMail(i) {
+    const m = window.HH_DEMO_OUTBOX()[i], w = document.createElement('div');
+    w.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px';
+    w.innerHTML = `<div style="background:#fff;border-radius:16px;width:min(680px,100%);height:min(86vh,900px);display:flex;flex-direction:column;overflow:hidden"><div style="padding:10px 16px;border-bottom:1px solid #e3ece0;display:flex;justify-content:space-between;gap:10px"><div><b>${esc(m.subject)}</b><div class="muted">To ${esc(m.to)} · From ${esc(m.from)}</div></div><button class="btn" type="button">Close</button></div><iframe style="flex:1;border:0" sandbox></iframe></div>`;
+    w.querySelector('iframe').srcdoc = m.html; w.querySelector('button').onclick = () => w.remove(); document.body.appendChild(w);
   }
   function shopsHtml() {
     const pay = draft || (draft = JSON.parse(JSON.stringify(D.pay || { shops: [], map: {} })));
